@@ -16,8 +16,8 @@ und wird abgehakt, bevor der nächste beginnt.
 - **Test:** Tagesübersicht, Tage wechseln, Ziele ändern, manuell eintragen, Detailansicht – alles wie vorher.
 
 ## Schritt 2 – Eingabe-Bereich neu ordnen
-- [ ] Statt Textfeld: zwei große Knöpfe „Barcode scannen“ und „Manuell“, darunter Mahlzeit-Auswahl.
-- [ ] Vorschau-Liste bleibt (Menge prüfen → „Hinzufügen“).
+- [x] Statt Textfeld: zwei große Knöpfe „Barcode scannen“ und „Manuell“, darunter Mahlzeit-Auswahl.
+- [x] Vorschau-Liste bleibt (Menge prüfen → „Hinzufügen“).
 - **Test:** Manuell eintragen läuft über die neue Oberfläche.
 
 ## Schritt 3 – Open Food Facts (erst ohne Kamera)

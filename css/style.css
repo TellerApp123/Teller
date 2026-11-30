@@ -67,3 +67,9 @@ tr.sub td:first-child{padding-left:18px;color:var(--mute)}
 .sheet{padding-bottom:max(26px,env(safe-area-inset-bottom))}
 /* Elemente mit dem Attribut "hidden" immer ausblenden, auch wenn eine Klasse display:flex setzt */
 [hidden]{display:none!important}
+/* Eintragen: zwei große Knöpfe nebeneinander */
+.addgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bigbtn{min-height:92px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:16px}
+.bigbtn svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mealrow{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;font-weight:600;color:var(--mute)}
+.mealrow select{flex:1;color:var(--ink);font-weight:500}

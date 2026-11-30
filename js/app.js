@@ -59,6 +59,8 @@ function addToPreview(entry) {
 
 $('mealSel').innerHTML = mealOptions(defaultMeal());
 $('manBtn').onclick = () => openManual(addToPreview);
+// Platzhalter: Barcode eintippen kommt in Schritt 3, die Kamera in Schritt 5.
+$('scanBtn').onclick = () => setStatus('Der Barcode-Scanner kommt in einem der nächsten Schritte.');
 
 // ✕ in der Vorschau
 $('prev').addEventListener('click', (e) => {
