@@ -1,0 +1,81 @@
+// Zeichnet die Oberfläche: Tagesübersicht, Mahlzeiten und Vorschau-Liste.
+import { $, esc, fmt } from './util.js';
+import { MEALS, MACROS, scaled, total, macroLine } from './nutrition.js';
+
+/** Hinweiszeile unter den Eintragen-Knöpfen. isError färbt sie rot. */
+export function setStatus(text, isError = false) {
+  const el = $('status');
+  el.textContent = text || '';
+  el.className = 'status' + (isError ? ' err' : '');
+}
+
+/** <option>-Liste für die Mahlzeit-Auswahl */
+export const mealOptions = (selected) =>
+  MEALS.map(([key, label]) => `<option value="${key}"${key === selected ? ' selected' : ''}>${label}</option>`).join('');
+
+/** "Heute", "Gestern", "Morgen" oder z. B. "Mo., 1. Dez." */
+function dayLabel(day) {
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  const diff = Math.round((day - today) / 864e5); // 864e5 = Millisekunden pro Tag
+  if (diff === 0) return 'Heute';
+  if (diff === -1) return 'Gestern';
+  if (diff === 1) return 'Morgen';
+  return day.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+/** Ganze Tagesansicht neu zeichnen. */
+export function renderDay(day, entries, goals) {
+  const sum = total(entries);
+  $('dlabel').textContent = dayLabel(day);
+
+  // Kalorien-Ring: Der Bogen ist so lang wie der Anteil am Tagesziel.
+  const left = goals.kcal - sum.kcal;
+  const fraction = Math.min(1, sum.kcal / (goals.kcal || 1));
+  const circumference = 2 * Math.PI * 52;
+  $('ringArc').setAttribute('stroke-dasharray', `${fraction * circumference} ${circumference}`);
+  $('ringArc').setAttribute('stroke', left < 0 ? 'var(--warn)' : 'var(--leaf)');
+  $('kLeft').textContent = fmt(Math.abs(left));
+  $('kSub').textContent = (left < 0 ? 'kcal drüber' : 'kcal übrig') + ` · ${fmt(sum.kcal)} / ${fmt(goals.kcal)}`;
+
+  // Makro-Balken
+  $('bars').innerHTML = MACROS.map(([key, label, color]) => {
+    const goal = goals[key] || 1;
+    const percent = Math.min(100, (sum[key] / goal) * 100);
+    return `<div class="bar"><div class="lab"><span><i class="dot" style="background:${color}"></i>${label}</span><span>${fmt(sum[key])} / ${fmt(goal)} g</span></div><div class="track"><i style="width:${percent}%;background:${color}"></i></div></div>`;
+  }).join('');
+
+  $('extras').innerHTML = [['zucker', 'Zucker'], ['bst', 'Ballaststoffe'], ['gfs', 'ges. Fett'], ['salz', 'Salz']]
+    .map(([key, label]) => `<span>${label} <b>${fmt(sum[key], key === 'salz' ? 1 : 0)} g</b></span>`)
+    .join('');
+
+  // Mahlzeiten mit ihren Einträgen
+  $('meals').innerHTML = MEALS.map(([meal, label]) => {
+    const mealEntries = entries.filter((e) => e.meal === meal);
+    const mealSum = total(mealEntries);
+    const list = mealEntries.length
+      ? `<div class="mmac">P ${fmt(mealSum.protein)} g · K ${fmt(mealSum.kh)} g · F ${fmt(mealSum.fett)} g</div>` +
+        mealEntries.map((e) => entryRow(e)).join('')
+      : `<p class="empty">Noch nichts eingetragen.</p>`;
+    return `<section class="card meal"><div class="mhead"><h3>${label}</h3><span class="kc">${fmt(mealSum.kcal)} kcal</span><button data-addmeal="${meal}" aria-label="${label} hinzufügen">+</button></div>${list}</section>`;
+  }).join('');
+}
+
+function entryRow(entry) {
+  const v = scaled(entry);
+  const amount = [entry.menge, fmt(entry.g) + ' g'].filter(Boolean).join(' · ');
+  return `<button class="ent" data-ent="${esc(entry.id)}"><span>${esc(entry.name)}<small>${esc(amount)}</small></span><span class="kc">${fmt(v.kcal)} kcal</span></button>`;
+}
+
+/** Vorschau: Lebensmittel, die noch nicht eingetragen sind (Menge kann noch geändert werden). */
+export function renderPreview(preview) {
+  $('prev').innerHTML = preview.map((e, i) => `<div class="pitem"><span class="nm">${esc(e.name)}</span><button class="x" data-rm="${i}" aria-label="Entfernen">✕</button>
+    <label>Menge <input inputmode="decimal" data-g="${i}" value="${fmt(e.g, 1)}"> g</label><span style="font-size:13px;color:var(--mute)">${esc(e.menge)}</span>
+    <span class="mac" id="pm${i}">${macroLine(scaled(e))}</span></div>`).join('');
+  $('prevActs').hidden = !preview.length;
+}
+
+/** Nur die Makro-Zeile eines Vorschau-Eintrags aktualisieren (beim Tippen der Menge). */
+export function updatePreviewLine(i, entry) {
+  $('pm' + i).textContent = macroLine(scaled(entry));
+}

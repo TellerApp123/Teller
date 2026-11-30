@@ -1,0 +1,59 @@
+// Speichern und Laden. Nur diese Datei greift auf localStorage zu (siehe CLAUDE.md).
+// localStorage ist ein kleiner Speicher im Browser: Er hält Text unter einem Namen,
+// auch wenn man die Seite schließt. Wir speichern dort JSON.
+
+const PREFIX = 'teller:';
+
+export const DEFAULT_GOALS = { kcal: 2200, protein: 140, kh: 240, fett: 75 };
+
+function read(key) {
+  try {
+    return JSON.parse(localStorage.getItem(PREFIX + key));
+  } catch {
+    return null; // kaputter Inhalt oder Speicher gesperrt → so tun, als wäre nichts da
+  }
+}
+
+/** Gibt true zurück, wenn das Speichern geklappt hat. */
+function write(key, value) {
+  try {
+    localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false; // z. B. Speicher voll oder privates Surfen
+  }
+}
+
+// ---------- Ziele ----------
+
+export function loadGoals() {
+  const saved = read('settings');
+  return { ...DEFAULT_GOALS, ...(saved?.goals || {}) };
+}
+
+export function saveGoals(goals) {
+  return write('settings', { goals });
+}
+
+// ---------- Tage ----------
+// Jeder Tag liegt unter "teller:d2026-11-30" als { entries: [...] }.
+// Einmal gelesene Tage merken wir uns im Zwischenspeicher dayCache.
+
+const dayCache = {};
+
+/** Einträge eines Tages (Liste wird direkt verändert und dann mit saveDay gespeichert). */
+export function getDay(key) {
+  if (!dayCache[key]) {
+    const saved = read('d' + key);
+    dayCache[key] = Array.isArray(saved?.entries) ? saved.entries : [];
+  }
+  return dayCache[key];
+}
+
+export function setDay(key, entries) {
+  dayCache[key] = entries;
+}
+
+export function saveDay(key) {
+  return write('d' + key, { entries: getDay(key) });
+}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<!-- type="module" erlaubt import/export zwischen den JS-Dateien -->
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top"><div class="row">
+  <h1>Teller</h1>
+  <div class="datenav"><button id="prevD" aria-label="Vorheriger Tag">‹</button><span id="dlabel">Heute</span><button id="nextD" aria-label="Nächster Tag">›</button></div>
+  <button id="goalsBtn">Ziele</button>
+</div></header>
+
+<main class="app">
+  <!-- Tagesübersicht: Kalorien-Ring und Makro-Balken -->
+  <section class="sum" aria-label="Tagesübersicht">
+    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="ringArc" cx="60" cy="60" r="52" fill="none" stroke="var(--leaf)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 999"/></svg>
+      <div class="mid"><b id="kLeft">0</b><small id="kSub">kcal übrig</small></div></div>
+    <div class="bars"><div id="bars"></div><div class="extras" id="extras"></div><button class="ghost" id="goalsBtn2" style="margin-top:12px;min-height:40px">Ziele anpassen</button></div>
+  </section>
+
+  <!-- Eintragen: wird in Schritt 2 um „Barcode scannen“ ergänzt -->
+  <section class="card" aria-label="Essen eintragen">
+    <h2>Was hast du gegessen?</h2>
+    <div class="controls">
+      <select id="mealSel" aria-label="Mahlzeit"></select>
+      <button class="pri" id="manBtn">Manuell eintragen</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+    <div class="prev" id="prev"></div>
+    <div class="controls" id="prevActs" hidden><button class="ghost" id="prevCancel">Verwerfen</button><button class="pri" id="prevAdd">Alles hinzufügen</button></div>
+  </section>
+
+  <!-- Die vier Mahlzeiten werden von js/render.js hier hineingezeichnet -->
+  <div id="meals"></div>
+  <p class="foot">Deine Daten werden nur auf diesem Gerät gespeichert.</p>
+</main>
+
+<!-- Fenster, das von unten hochfährt (Details, Ziele, manuelle Eingabe) -->
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+</body>
+</html>

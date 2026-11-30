@@ -1,0 +1,67 @@
+# Teller – Bauplan
+
+Jeder Schritt ist klein, endet mit etwas, das man im Browser ausprobieren kann,
+und wird abgehakt, bevor der nächste beginnt.
+
+## Schritt 0 – Werkzeuge und Sicherung
+- [x] Apple Command Line Tools installieren (`xcode-select --install`) → bringt `git` und `python3`.
+- [x] Git-Repository anlegen, damit jeder Schritt rückgängig gemacht werden kann.
+- [x] Prototyp nach `prototyp/index.html` kopieren (bleibt unverändert zum Nachschauen).
+- **Test:** `python3 -m http.server 8000` → Prototyp öffnet sich unter `http://localhost:8000/prototyp/`.
+
+## Schritt 1 – Prototyp in Dateien aufteilen
+- [x] HTML, CSS und JavaScript trennen; JavaScript in Module (`store`, `nutrition`, `render`, `sheets`, `app`).
+- [x] Claude-Funktionen („Erkennen“, „Etikett-Foto“) entfernen – sie funktionieren nur innerhalb von Claude.
+- [x] Speichern nur noch über `localStorage` in `js/store.js`.
+- **Test:** Tagesübersicht, Tage wechseln, Ziele ändern, manuell eintragen, Detailansicht – alles wie vorher.
+
+## Schritt 2 – Eingabe-Bereich neu ordnen
+- [ ] Statt Textfeld: zwei große Knöpfe „Barcode scannen“ und „Manuell“, darunter Mahlzeit-Auswahl.
+- [ ] Vorschau-Liste bleibt (Menge prüfen → „Hinzufügen“).
+- **Test:** Manuell eintragen läuft über die neue Oberfläche.
+
+## Schritt 3 – Open Food Facts (erst ohne Kamera)
+- [ ] `js/off.js`: Barcode → Produkt abfragen → in unser Eintragsformat umrechnen
+      (Name, kcal, Protein, Kohlenhydrate, Zucker, Fett, ges. Fettsäuren, Ballaststoffe, Salz).
+- [ ] Feld „Barcode eintippen“ als Zwischenlösung und späterer Notfall-Weg.
+- [ ] Meldungen für „nicht gefunden“, „offline“, „Werte unvollständig“.
+- **Test:** `3017620422003` eintippen → Nutella mit Nährwerten erscheint in der Vorschau.
+
+## Schritt 4 – Mikronährstoffe und Portionsgröße
+- [ ] Vitamine und Mineralstoffe aus Open Food Facts übernehmen (Umrechnung g → mg/µg).
+- [ ] Portionsgröße (`serving_quantity`) als Vorschlag für die Menge nutzen.
+- [ ] Detailansicht: Herkunft „Open Food Facts“ + Barcode anzeigen, fehlende Werte als „–“.
+- **Test:** Ein Produkt mit Vitaminangaben zeigt sie in der Detailansicht korrekt umgerechnet.
+
+## Schritt 5 – Live-Kamera-Scanner
+- [ ] Bibliothek `barcode-detector` nach `vendor/` kopieren.
+- [ ] `js/scanner.js`: Rückkamera starten, Bild laufend auf EAN-13/EAN-8/UPC prüfen, bei Treffer
+      kurz vibrieren/markieren, Kamera stoppen und Produkt abfragen.
+- [ ] Vollbild-Sheet mit Video, Zielrahmen, „Abbrechen“ und „Barcode eintippen“.
+- [ ] Verständliche Hinweise, wenn Kamera-Zugriff verweigert wurde.
+- **Test:** Am Mac mit Webcam einen Barcode vor die Kamera halten.
+
+## Schritt 6 – Zuletzt gegessen
+- [ ] Gescannte/eingetragene Produkte merken und als „Zuletzt“-Liste anbieten,
+      damit Dinge wie der tägliche Joghurt ohne erneuten Scan eingetragen werden.
+- **Test:** Ein gestern gescanntes Produkt heute mit einem Tipp eintragen.
+
+## Schritt 7 – PWA für das iPhone
+- [ ] `manifest.webmanifest`, App-Icons, `apple-touch-icon`, Statusleisten-Farbe.
+- [ ] Service Worker: App-Dateien offline verfügbar (Scannen braucht weiterhin Internet).
+- [ ] Safe-Area-Abstände für Notch und Home-Leiste.
+- **Test:** Lighthouse/Browser zeigt die App als installierbar.
+
+## Schritt 8 – Online stellen und am iPhone testen
+- [ ] GitHub-Konto + Repository, GitHub Pages einschalten (kostenlos, mit HTTPS).
+- [ ] Auf dem iPhone in Safari öffnen → „Teilen → Zum Home-Bildschirm“.
+- **Test:** Echter Barcode-Scan im Supermarkt-Regal bzw. in der Küche.
+
+## Schritt 9 – Datensicherung
+- [ ] Export aller Daten als JSON-Datei und Import zurück.
+- **Test:** Exportieren, Browser-Daten löschen, importieren → alles wieder da.
+
+## Später (optional)
+- KI-Erkennung aus Text oder Etikett-Foto wieder einbauen. Braucht einen kleinen Server, der den
+  API-Schlüssel geheim hält – darf nicht in den Browser-Code.
+- Wochen-/Verlaufsansicht, eigene Rezepte, Sync zwischen Geräten.

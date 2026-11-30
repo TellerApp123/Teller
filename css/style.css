@@ -1,0 +1,69 @@
+/* VOICE: friendly, calm everyday app – like a shipped product, not a dashboard.
+   IDEA: a kitchen notepad next to a plate: the day is filled meal by meal.
+   PICTURE: the live calorie ring + macro bars on top, the meals list as the working thing.
+   COLOUR and TYPE: leaf green field, tomato/wheat/olive for protein/carbs/fat; Outfit + Inter.
+   LAYOUT: one centred app column (max 720px), sheets slide up from the bottom. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f5ef,#121714);--card:light-dark(#ffffff,#1b221d);--ink:light-dark(#17221b,#e9efe9);--mute:light-dark(#5d6b62,#9aa89f);
+--line:light-dark(#e4e6de,#2a332d);--leaf:light-dark(#2f7d4f,#5fbf86);--leafbg:light-dark(#2f7d4f,#173d27);
+--p:#e4572e;--k:#e9a23b;--f:#7a9a3a;--warn:#d64545}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--line);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.pri{background:var(--leaf);color:#fff}.ghost{background:transparent;border:1px solid var(--line)}
+input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+.app{max-width:720px;margin:0 auto;padding:0 14px 40px}
+.top{background:var(--leafbg);color:#fff;padding:18px max(5vw,16px) 92px}
+.top .row{max-width:692px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{font-size:30px;flex:1}.top button{background:rgba(255,255,255,.16);color:#fff}
+.datenav{display:flex;align-items:center;gap:6px}.datenav span{min-width:110px;text-align:center;font-weight:600}
+.sum{background:var(--card);border-radius:22px;margin-top:-76px;padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.ring{width:150px;height:150px;position:relative}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring b{font:700 32px/1 Outfit,sans-serif}.ring small{color:var(--mute);font-size:13px}
+.bar{margin-bottom:12px}.bar .lab{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.bar .lab span:last-child{color:var(--mute);font-weight:500;white-space:nowrap}
+.track{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px}.track i{display:block;height:100%;border-radius:9px;transition:width .5s}
+.extras{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}.extras b{color:var(--ink);font-weight:600}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-top:16px}
+.card h2{font-size:20px;margin-bottom:10px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.controls select{flex:1 1 140px}
+.status{font-size:14px;color:var(--mute);margin:10px 0 0;min-height:1em}.status.err{color:var(--warn)}
+.prev{margin-top:12px;display:grid;gap:8px}
+.pitem{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.pitem .nm{font-weight:600}.pitem .mac{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.pitem label{display:flex;align-items:center;gap:6px;font-size:14px}.pitem input{width:84px;text-align:right}
+.x{background:transparent;color:var(--mute);min-width:44px;padding:0}
+.meal{padding:0;overflow:hidden}
+.mhead{display:flex;align-items:center;gap:10px;padding:16px 18px 12px}
+.mhead h3{font-size:19px;flex:1}.mhead .kc{font-weight:600;white-space:nowrap}
+.mhead button{min-width:44px;padding:0;background:var(--leaf);color:#fff;font-size:22px;border-radius:50%}
+.mmac{padding:0 18px 12px;font-size:13px;color:var(--mute);margin-top:-8px}
+.ent{display:flex;width:100%;text-align:left;background:transparent;border-radius:0;border-top:1px solid var(--line);padding:10px 18px;gap:10px;align-items:center;font-weight:400}
+.ent span:first-child{flex:1}.ent small{display:block;color:var(--mute)}.ent .kc{white-space:nowrap;font-weight:600}
+.empty{padding:0 18px 16px;color:var(--mute);font-size:14px;margin:0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.modal[hidden]{display:none}
+.sheet{background:var(--card);width:min(720px,100%);max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px 26px;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{font-size:24px;margin-bottom:4px}.sheet .src{font-size:13px;color:var(--mute);margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid2 label,.fld{display:grid;gap:4px;font-size:14px;font-weight:600}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+td{padding:7px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.sub td:first-child{padding-left:18px;color:var(--mute)}
+.sheet h3{font-size:17px;margin-top:18px}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}.del{background:transparent;color:var(--warn);margin-right:auto}
+.foot{font-size:13px;color:var(--mute);text-align:center;margin-top:22px}
+@media(max-width:560px){.sum{grid-template-columns:1fr;justify-items:center}.sum .bars{width:100%}.top h1{font-size:26px}.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}.track i{transition:none}}
+/* iPhone: Abstand zur Notch und zur Home-Leiste */
+.top{padding-top:max(18px,env(safe-area-inset-top))}
+.app{padding-bottom:max(40px,env(safe-area-inset-bottom))}
+.sheet{padding-bottom:max(26px,env(safe-area-inset-bottom))}
+/* Elemente mit dem Attribut "hidden" immer ausblenden, auch wenn eine Klasse display:flex setzt */
+[hidden]{display:none!important}
