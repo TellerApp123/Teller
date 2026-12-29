@@ -28,17 +28,17 @@ und wird abgehakt, bevor der nächste beginnt.
 - **Test:** `3017620422003` eintippen → Nutella mit Nährwerten erscheint in der Vorschau.
 
 ## Schritt 4 – Mikronährstoffe und Portionsgröße
-- [ ] Vitamine und Mineralstoffe aus Open Food Facts übernehmen (Umrechnung g → mg/µg).
-- [ ] Portionsgröße (`serving_quantity`) als Vorschlag für die Menge nutzen.
-- [ ] Detailansicht: Herkunft „Open Food Facts“ + Barcode anzeigen, fehlende Werte als „–“.
+- [x] Vitamine und Mineralstoffe aus Open Food Facts übernehmen (Umrechnung g → mg/µg).
+- [x] Portionsgröße (`serving_quantity`) als Vorschlag für die Menge nutzen.
+- [x] Detailansicht: Herkunft „Open Food Facts“ + Barcode anzeigen, fehlende Werte als „–“.
 - **Test:** Ein Produkt mit Vitaminangaben zeigt sie in der Detailansicht korrekt umgerechnet.
 
 ## Schritt 5 – Live-Kamera-Scanner
-- [ ] Bibliothek `barcode-detector` nach `vendor/` kopieren.
-- [ ] `js/scanner.js`: Rückkamera starten, Bild laufend auf EAN-13/EAN-8/UPC prüfen, bei Treffer
+- [x] Bibliothek `barcode-detector` nach `vendor/` kopieren.
+- [x] `js/scanner.js`: Rückkamera starten, Bild laufend auf EAN-13/EAN-8/UPC prüfen, bei Treffer
       kurz vibrieren/markieren, Kamera stoppen und Produkt abfragen.
-- [ ] Vollbild-Sheet mit Video, Zielrahmen, „Abbrechen“ und „Barcode eintippen“.
-- [ ] Verständliche Hinweise, wenn Kamera-Zugriff verweigert wurde.
+- [x] Vollbild-Sheet mit Video, Zielrahmen, „Abbrechen“ und „Barcode eintippen“.
+- [x] Verständliche Hinweise, wenn Kamera-Zugriff verweigert wurde.
 - **Test:** Am Mac mit Webcam einen Barcode vor die Kamera halten.
 
 ## Schritt 6 – Zuletzt gegessen

@@ -19,7 +19,7 @@ und kann Produkte per Barcode scannen (Daten von Open Food Facts).
 - **Kein Framework, kein Build-Schritt, kein Node/npm.** Die Dateien im Ordner sind genau das,
   was der Browser lädt. Wer etwas davon ändern will (z. B. React, Vite), fragt vorher.
 - Fremd-Bibliotheken werden als Datei nach `vendor/` kopiert (mit Versionsnummer im Ordnernamen),
-  nicht live von einem CDN geladen. Aktuell vorgesehen: `barcode-detector` (Barcode-Erkennung,
+  nicht live von einem CDN geladen. Aktuell: `barcode-detector` 3.2.6 (Barcode-Erkennung, MIT-Lizenz,
   nutzt intern zxing-wasm), weil Safari auf dem iPhone die eingebaute `BarcodeDetector`-API nicht hat.
 - Speicherung lokal im Browser über **ein** Modul (`js/store.js`). Kein anderer Code greift
   direkt auf `localStorage` zu.
@@ -39,6 +39,7 @@ js/render.js            Tagesübersicht + Mahlzeiten zeichnen
 js/sheets.js            Detailansicht, Ziele, manuelle Eingabe
 js/off.js               Open-Food-Facts-Abfrage und Umrechnung
 js/scanner.js           Kamera + Barcode-Erkennung
+js/sharpen.js           schärft unscharfe Kamerabilder für die Erkennung nach
 vendor/                 kopierte Fremd-Bibliotheken
 icons/                  App-Icons für das iPhone
 manifest.webmanifest, sw.js
@@ -101,5 +102,5 @@ prototyp/index.html     der ursprüngliche Prototyp (nur zum Nachschauen, nicht 
   (`python3` und `git` kommen mit den Apple Command Line Tools: `xcode-select --install`.)
 - Nach Änderungen an CSS/JS mit Cmd+Shift+R neu laden, sonst zeigt der Browser evtl. die alte Datei.
 - Nicht per Doppelklick auf `index.html` öffnen – ES-Module und Kamera funktionieren über `file://` nicht.
-- Test-Barcode: `3017620422003` (Nutella). Weitere bekannte Barcodes hier ergänzen, sobald sie geprüft sind.
+- Test-Barcodes: `3017620422003` (Nutella), `80177173` (Nutella mit Vitaminen und Portionsgröße). Weitere bekannte Barcodes hier ergänzen, sobald sie geprüft sind.
 - Nach jedem Schritt prüfen: Konsole ohne Fehler, Hell- und Dunkelmodus, schmale Breite (375 px).

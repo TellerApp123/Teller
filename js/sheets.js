@@ -1,12 +1,24 @@
 // Die Fenster, die von unten hochfahren („Sheets“): Detailansicht, Ziele, manuelle Eingabe.
 // Sie speichern nichts selbst, sondern melden Änderungen über Callback-Funktionen an app.js.
-import { $, esc, num, fmt } from './util.js';
-import { DETAIL_ROWS, scaled, makeEntry } from './nutrition.js';
+import { $, esc, num, fmt, fmtInput } from './util.js';
+import { DETAIL_ROWS, scaled, makeEntry, missingNutrients } from './nutrition.js';
 import { mealOptions } from './render.js';
+import { createScanner } from './scanner.js';
 
 // ---------- Grundfunktionen ----------
 
-export function openSheet(html) {
+let runOnClose = null; // Aufräumen beim Schließen, z. B. Kamera ausschalten
+
+function cleanUp() {
+  runOnClose?.();
+  runOnClose = null;
+}
+
+/** onClose (optional) läuft, sobald das Fenster geschlossen oder durch ein anderes ersetzt wird. */
+export function openSheet(html, { className = '', onClose = null } = {}) {
+  cleanUp();
+  runOnClose = onClose;
+  $('sheet').className = ('sheet ' + className).trim();
   $('sheet').innerHTML = html;
   $('modal').hidden = false;
   $('sheet').querySelector('input,button')?.focus();
@@ -14,6 +26,7 @@ export function openSheet(html) {
 
 export function closeSheet() {
   $('modal').hidden = true;
+  cleanUp();
 }
 
 /** Einmal beim Start aufrufen: Schließen per Klick daneben, „Abbrechen“ oder Escape. */
@@ -37,13 +50,19 @@ const SOURCE_LABELS = {
 
 function nutrientRows(entry) {
   const v = scaled(entry);
-  return DETAIL_ROWS.map(([key, label, unit, decimals, sub]) =>
-    `<tr${sub ? ' class="sub"' : ''}><td>${label}</td><td>${fmt(v[key], decimals)} ${unit}</td></tr>`).join('');
+  return DETAIL_ROWS.map(([key, label, unit, decimals, sub]) => {
+    const unknown = entry.per100?.[key] == null; // null heißt „unbekannt“, nicht 0
+    const value = unknown ? '–' : `${fmt(v[key], decimals)} ${unit}`;
+    return `<tr${sub ? ' class="sub"' : ''}><td>${label}</td><td>${value}</td></tr>`;
+  }).join('');
 }
 
 function microRows(entry) {
-  return entry.mikro.map((m) =>
-    `<tr><td>${esc(m.n)}</td><td>${fmt((m.v * num(entry.g)) / 100, 1)} ${esc(m.u)}</td></tr>`).join('');
+  return entry.mikro.map((m) => {
+    const amount = (m.v * num(entry.g)) / 100;
+    // Kleine Mengen brauchen mehr Nachkommastellen, sonst stünde dort 0.
+    return `<tr><td>${esc(m.n)}</td><td>${fmt(amount, amount < 1 ? 3 : 1)} ${esc(m.u)}</td></tr>`;
+  }).join('');
 }
 
 /**
@@ -56,8 +75,9 @@ export function openDetail(entry, { onSave, onDelete }) {
   const hasMicros = entry.mikro?.length > 0;
 
   openSheet(`<h2>${esc(entry.name)}</h2><p class="src">${source}</p>
-    <div class="grid2"><label>Menge (g)<input id="dG" inputmode="decimal" value="${fmt(entry.g, 1)}"></label><label>Mahlzeit<select id="dMeal">${mealOptions(entry.meal)}</select></label></div>
+    <div class="grid2"><label>Menge (g)<input id="dG" inputmode="decimal" value="${fmtInput(entry.g)}"></label><label>Mahlzeit<select id="dMeal">${mealOptions(entry.meal)}</select></label></div>
     <table id="dTab">${nutrientRows(entry)}</table>
+    ${missingNutrients(entry).length ? '<p class="src" style="margin-top:8px">– heißt: Wert unbekannt, zählt in der Summe als 0.</p>' : ''}
     ${hasMicros ? `<h3>Mikronährstoffe</h3><table id="dMik">${microRows(entry)}</table>` : ''}
     <div class="acts"><button class="del" id="dDel">Löschen</button><button class="ghost" data-close>Abbrechen</button><button class="pri" id="dSave">Speichern</button></div>`);
 
@@ -142,6 +162,71 @@ export function openManual(onAdd) {
     onAdd(makeEntry({ name: $('mN').value.trim(), g: $('m_g').value, per100, src: 'manual' }));
     closeSheet();
   };
+}
+
+// ---------- Barcode scannen ----------
+
+/** lookup und onFound: siehe openBarcode */
+export function openScanner(lookup, onFound) {
+  let scanner = null;
+
+  openSheet(`<h2>Barcode scannen</h2>
+    <div class="cam" id="cBox"><video id="cVideo" playsinline muted></video><div class="frame"></div></div>
+    <p class="status" id="cStatus" role="status"></p>
+    <div class="acts"><button class="ghost" data-close>Abbrechen</button><button class="ghost" id="cType">Barcode eintippen</button><button class="pri" id="cAgain" hidden>Nochmal scannen</button></div>`, {
+    className: 'scan',
+    onClose() {
+      scanner?.stop();
+      document.removeEventListener('visibilitychange', pauseWhenHidden);
+    },
+  });
+
+  const box = $('cBox');
+  const status = $('cStatus');
+  const showStatus = (text, isError = false) => {
+    status.textContent = text;
+    status.className = 'status' + (isError ? ' err' : '');
+  };
+
+  // Wechselt man die App oder sperrt das iPhone, geht die Kamera aus.
+  function pauseWhenHidden() {
+    const isScanning = $('cAgain').hidden && !box.classList.contains('hit');
+    if (!document.hidden || !isScanning) return;
+    scanner.stop();
+    showStatus('Kamera pausiert.');
+    $('cAgain').hidden = false;
+  }
+  document.addEventListener('visibilitychange', pauseWhenHidden);
+
+  async function scan() {
+    $('cAgain').hidden = true;
+    box.classList.remove('hit');
+    showStatus('Halte den Barcode in den Rahmen.');
+    scanner = createScanner($('cVideo'), () =>
+      showStatus('Noch nichts erkannt. Halte den Barcode waagerecht, bei gutem Licht und mit etwas mehr Abstand.'));
+    try {
+      const barcode = await scanner.start();
+      if (!barcode) return; // abgebrochen
+
+      box.classList.add('hit');
+      navigator.vibrate?.(80); // das iPhone kennt vibrate nicht, daher das „?.“
+      showStatus(`${barcode} erkannt. Suche läuft …`);
+      const entry = await lookup(barcode);
+
+      // Wurde das Fenster inzwischen geschlossen, das Ergebnis verwerfen.
+      if (!box.isConnected || $('modal').hidden) return;
+      closeSheet();
+      onFound(entry);
+    } catch (error) {
+      if (!box.isConnected) return;
+      showStatus(error.message, true);
+      $('cAgain').hidden = false;
+    }
+  }
+
+  $('cAgain').onclick = scan;
+  $('cType').onclick = () => openBarcode(lookup, onFound);
+  scan();
 }
 
 // ---------- Barcode eintippen ----------

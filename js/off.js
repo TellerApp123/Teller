@@ -3,7 +3,7 @@
 import { makeEntry } from './nutrition.js';
 
 const API_URL = 'https://world.openfoodfacts.org/api/v2/product/';
-const FIELDS = 'product_name_de,product_name,generic_name,nutriments';
+const FIELDS = 'product_name_de,product_name,generic_name,nutriments,serving_quantity';
 const TIMEOUT_MS = 10000;
 const KJ_PER_KCAL = 4.184;
 
@@ -17,6 +17,36 @@ const NUTRIMENT_FIELDS = {
   bst: 'fiber_100g',
   salz: 'salt_100g',
 };
+
+/** Mikronährstoffe: [Feldname ohne "_100g", Anzeigename, Einheit für die Anzeige] */
+const MICRO_FIELDS = [
+  ['vitamin-a', 'Vitamin A', 'µg'],
+  ['vitamin-b1', 'Vitamin B1', 'mg'],
+  ['vitamin-b2', 'Vitamin B2', 'mg'],
+  ['vitamin-pp', 'Niacin (B3)', 'mg'],
+  ['pantothenic-acid', 'Pantothensäure (B5)', 'mg'],
+  ['vitamin-b6', 'Vitamin B6', 'mg'],
+  ['biotin', 'Biotin (B7)', 'µg'],
+  ['vitamin-b9', 'Folsäure (B9)', 'µg'],
+  ['vitamin-b12', 'Vitamin B12', 'µg'],
+  ['vitamin-c', 'Vitamin C', 'mg'],
+  ['vitamin-d', 'Vitamin D', 'µg'],
+  ['vitamin-e', 'Vitamin E', 'mg'],
+  ['vitamin-k', 'Vitamin K', 'µg'],
+  ['calcium', 'Calcium', 'mg'],
+  ['iron', 'Eisen', 'mg'],
+  ['iodine', 'Jod', 'µg'],
+  ['potassium', 'Kalium', 'mg'],
+  ['copper', 'Kupfer', 'mg'],
+  ['magnesium', 'Magnesium', 'mg'],
+  ['manganese', 'Mangan', 'mg'],
+  ['phosphorus', 'Phosphor', 'mg'],
+  ['selenium', 'Selen', 'µg'],
+  ['zinc', 'Zink', 'mg'],
+];
+
+/** Open Food Facts liefert Mikronährstoffe in Gramm. Damit wird umgerechnet. */
+const UNITS_PER_GRAM = { mg: 1000, 'µg': 1000000 };
 
 /** Fehler, dessen Text man direkt in der App anzeigen kann. */
 export class LookupError extends Error {}
@@ -42,6 +72,18 @@ function readKcal(nutriments) {
   return kj === null ? null : kj / KJ_PER_KCAL;
 }
 
+/** Vitamine und Mineralstoffe pro 100 g. Nicht angegebene werden weggelassen. */
+function readMicros(nutriments) {
+  const micros = [];
+  for (const [field, name, unit] of MICRO_FIELDS) {
+    const grams = numberOrNull(nutriments[field + '_100g']);
+    if (grams === null) continue;
+    // toPrecision entfernt Rechenreste wie 0,30000000000000004
+    micros.push({ n: name, v: Number((grams * UNITS_PER_GRAM[unit]).toPrecision(6)), u: unit });
+  }
+  return micros;
+}
+
 /** Antwort von Open Food Facts → Eintrag im Teller-Format */
 export function productToEntry(barcode, product) {
   const nutriments = product.nutriments || {};
@@ -52,7 +94,16 @@ export function productToEntry(barcode, product) {
     throw new LookupError('Das Produkt ist bekannt, aber ohne Nährwerte. Trag es bitte über „Manuell“ ein.');
   }
   const name = product.product_name_de || product.product_name || product.generic_name || 'Produkt ohne Namen';
-  return makeEntry({ name, per100, src: 'off', barcode });
+  const serving = numberOrNull(product.serving_quantity); // Portionsgröße in g oder ml
+  return makeEntry({
+    name,
+    per100,
+    g: serving || 100,
+    menge: serving ? '1 Portion' : '',
+    mikro: readMicros(nutriments),
+    src: 'off',
+    barcode,
+  });
 }
 
 /** Produkt nachschlagen. Gibt einen Eintrag zurück oder wirft einen LookupError. */

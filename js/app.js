@@ -3,7 +3,7 @@ import { $, num, dateKey, todayNoon } from './util.js';
 import { MEALS } from './nutrition.js';
 import { loadGoals, saveGoals, getDay, setDay, saveDay } from './store.js';
 import { renderDay, renderPreview, updatePreviewLine, setStatus, mealOptions } from './render.js';
-import { initSheets, openDetail, openGoals, openManual, openBarcode } from './sheets.js';
+import { initSheets, openDetail, openGoals, openManual, openScanner } from './sheets.js';
 import { fetchProduct } from './off.js';
 
 // ---------- Zustand ----------
@@ -62,8 +62,7 @@ function addToPreview(entry) {
 
 $('mealSel').innerHTML = mealOptions(defaultMeal());
 $('manBtn').onclick = () => openManual(addToPreview);
-// Vorerst wird der Barcode eingetippt; die Kamera kommt in Schritt 5 dazu.
-$('scanBtn').onclick = () => openBarcode(fetchProduct, addToPreview);
+$('scanBtn').onclick = () => openScanner(fetchProduct, addToPreview);
 
 // ✕ in der Vorschau
 $('prev').addEventListener('click', (e) => {
@@ -77,6 +76,7 @@ $('prev').addEventListener('input', (e) => {
   const index = e.target.dataset.g;
   if (index === undefined) return;
   state.preview[index].g = num(e.target.value);
+  state.preview[index].menge = ''; // „1 Portion“ stimmt nach dem Ändern nicht mehr
   updatePreviewLine(index, state.preview[index]);
 });
 
@@ -115,6 +115,7 @@ $('meals').addEventListener('click', (e) => {
     if (!entry) return;
     openDetail(entry, {
       onSave({ g, meal }) {
+        if (g !== entry.g) entry.menge = ''; // „1 Portion“ stimmt dann nicht mehr
         entry.g = g;
         entry.meal = meal;
         persistDay(key);

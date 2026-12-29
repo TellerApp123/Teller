@@ -1,5 +1,5 @@
 // Zeichnet die Oberfläche: Tagesübersicht, Mahlzeiten und Vorschau-Liste.
-import { $, esc, fmt } from './util.js';
+import { $, esc, fmt, fmtInput } from './util.js';
 import { MEALS, MACROS, scaled, total, macroLine, missingNutrients } from './nutrition.js';
 
 /** Hinweiszeile unter den Eintragen-Knöpfen. isError färbt sie rot. */
@@ -76,12 +76,13 @@ function missingHint(entry) {
 /** Vorschau: Lebensmittel, die noch nicht eingetragen sind (Menge kann noch geändert werden). */
 export function renderPreview(preview) {
   $('prev').innerHTML = preview.map((e, i) => `<div class="pitem"><span class="nm">${esc(e.name)}</span><button class="x" data-rm="${i}" aria-label="Entfernen">✕</button>
-    <label>Menge <input inputmode="decimal" data-g="${i}" value="${fmt(e.g, 1)}"> g</label><span style="font-size:13px;color:var(--mute)">${esc(e.menge)}</span>
+    <label>Menge <input inputmode="decimal" data-g="${i}" value="${fmtInput(e.g)}"> g</label><span id="pq${i}" style="font-size:13px;color:var(--mute)">${esc(e.menge)}</span>
     <span class="mac" id="pm${i}">${macroLine(scaled(e))}</span>${missingHint(e)}</div>`).join('');
   $('prevActs').hidden = !preview.length;
 }
 
-/** Nur die Makro-Zeile eines Vorschau-Eintrags aktualisieren (beim Tippen der Menge). */
+/** Nur die Texte eines Vorschau-Eintrags aktualisieren (beim Tippen der Menge). */
 export function updatePreviewLine(i, entry) {
   $('pm' + i).textContent = macroLine(scaled(entry));
+  $('pq' + i).textContent = entry.menge;
 }

@@ -14,6 +14,13 @@ export const num = (x) => Math.max(0, Number(String(x ?? '').replace(',', '.')) 
 export const fmt = (v, decimals = 0) =>
   Number(v || 0).toLocaleString('de-DE', { maximumFractionDigits: decimals });
 
+/**
+ * Zahl für ein Eingabefeld: "1500,5" ohne Tausenderpunkt.
+ * Mit Punkt würde num() aus "1.500" beim Einlesen 1,5 machen.
+ */
+export const fmtInput = (v) =>
+  Number(v || 0).toLocaleString('de-DE', { maximumFractionDigits: 3, useGrouping: false });
+
 /** Datum → Schlüssel "2026-11-30" (so heißen die gespeicherten Tage) */
 export const dateKey = (d) =>
   d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
