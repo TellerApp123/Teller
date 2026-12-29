@@ -143,3 +143,49 @@ export function openManual(onAdd) {
     closeSheet();
   };
 }
+
+// ---------- Barcode eintippen ----------
+
+/**
+ * lookup(barcode) – schlägt nach und liefert einen Eintrag (oder wirft einen Fehler mit Text)
+ * onFound(entry)  – bekommt den gefundenen Eintrag für die Vorschau
+ */
+export function openBarcode(lookup, onFound) {
+  openSheet(`<h2>Barcode eintippen</h2><p class="src">Die Ziffern stehen unter den Strichen auf der Packung.</p>
+    <form id="bForm">
+      <label class="fld">Barcode<input id="bCode" inputmode="numeric" autocomplete="off" placeholder="z. B. 3017620422003"></label>
+      <p class="status" id="bStatus" role="status"></p>
+      <div class="acts"><button type="button" class="ghost" data-close>Abbrechen</button><button class="pri" id="bGo">Nachschlagen</button></div>
+    </form>
+    <p class="src">Daten von Open Food Facts. Es wird nur der Barcode gesendet.</p>`);
+
+  const form = $('bForm');
+  const status = $('bStatus');
+  const button = $('bGo');
+
+  form.onsubmit = async (event) => {
+    event.preventDefault(); // sonst lädt der Browser die Seite neu
+    button.disabled = true;
+    status.className = 'status';
+    status.textContent = 'Suche läuft …';
+
+    let entry = null;
+    let message = '';
+    try {
+      entry = await lookup($('bCode').value);
+    } catch (error) {
+      message = error.message;
+    }
+
+    // Wurde das Fenster inzwischen geschlossen, das Ergebnis verwerfen.
+    if (!form.isConnected || $('modal').hidden) return;
+    if (entry) {
+      closeSheet();
+      onFound(entry);
+      return;
+    }
+    status.className = 'status err';
+    status.textContent = message;
+    button.disabled = false;
+  };
+}

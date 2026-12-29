@@ -50,6 +50,10 @@ export function total(entries) {
   return sum;
 }
 
+/** Namen der Nährwerte, die bei einem Eintrag unbekannt sind, z. B. ["Ballaststoffe", "Salz"] */
+export const missingNutrients = (entry) =>
+  DETAIL_ROWS.filter(([key]) => entry.per100?.[key] === null).map(([, label]) => label.replace('davon ', ''));
+
 /** Kurze Zeile wie "250 kcal · P 12 g · K 30 g · F 8 g" */
 export const macroLine = (v) =>
   `${fmt(v.kcal)} kcal · P ${fmt(v.protein)} g · K ${fmt(v.kh)} g · F ${fmt(v.fett)} g`;
@@ -60,7 +64,8 @@ export const macroLine = (v) =>
  */
 export function makeEntry({ name, menge = '', g = 100, per100 = {}, mikro = [], src = 'manual', barcode }) {
   const clean = {};
-  for (const key of NUTRIENT_KEYS) clean[key] = num(per100[key]);
+  // null = unbekannt. Beim Rechnen zählt es als 0, bleibt aber von einer echten 0 unterscheidbar.
+  for (const key of NUTRIENT_KEYS) clean[key] = per100[key] == null ? null : num(per100[key]);
   const entry = {
     id: makeId(),
     name: String(name || 'Lebensmittel').slice(0, 80),

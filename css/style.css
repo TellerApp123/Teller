@@ -73,3 +73,6 @@ tr.sub td:first-child{padding-left:18px;color:var(--mute)}
 .bigbtn svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .mealrow{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;font-weight:600;color:var(--mute)}
 .mealrow select{flex:1;color:var(--ink);font-weight:500}
+/* Vorschau: Hinweis auf unbekannte Nährwerte */
+.pitem .miss{grid-column:1/-1;font-size:13px;color:var(--warn)}
+button:disabled{opacity:.55;cursor:default}

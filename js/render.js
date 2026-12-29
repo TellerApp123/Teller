@@ -1,6 +1,6 @@
 // Zeichnet die Oberfläche: Tagesübersicht, Mahlzeiten und Vorschau-Liste.
 import { $, esc, fmt } from './util.js';
-import { MEALS, MACROS, scaled, total, macroLine } from './nutrition.js';
+import { MEALS, MACROS, scaled, total, macroLine, missingNutrients } from './nutrition.js';
 
 /** Hinweiszeile unter den Eintragen-Knöpfen. isError färbt sie rot. */
 export function setStatus(text, isError = false) {
@@ -67,11 +67,17 @@ function entryRow(entry) {
   return `<button class="ent" data-ent="${esc(entry.id)}"><span>${esc(entry.name)}<small>${esc(amount)}</small></span><span class="kc">${fmt(v.kcal)} kcal</span></button>`;
 }
 
+/** Hinweis in der Vorschau, wenn Werte fehlen (sie zählen sonst unbemerkt als 0). */
+function missingHint(entry) {
+  const missing = missingNutrients(entry);
+  return missing.length ? `<span class="miss">Unbekannt, zählt als 0: ${esc(missing.join(', '))}</span>` : '';
+}
+
 /** Vorschau: Lebensmittel, die noch nicht eingetragen sind (Menge kann noch geändert werden). */
 export function renderPreview(preview) {
   $('prev').innerHTML = preview.map((e, i) => `<div class="pitem"><span class="nm">${esc(e.name)}</span><button class="x" data-rm="${i}" aria-label="Entfernen">✕</button>
     <label>Menge <input inputmode="decimal" data-g="${i}" value="${fmt(e.g, 1)}"> g</label><span style="font-size:13px;color:var(--mute)">${esc(e.menge)}</span>
-    <span class="mac" id="pm${i}">${macroLine(scaled(e))}</span></div>`).join('');
+    <span class="mac" id="pm${i}">${macroLine(scaled(e))}</span>${missingHint(e)}</div>`).join('');
   $('prevActs').hidden = !preview.length;
 }
 

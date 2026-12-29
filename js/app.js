@@ -3,7 +3,8 @@ import { $, num, dateKey, todayNoon } from './util.js';
 import { MEALS } from './nutrition.js';
 import { loadGoals, saveGoals, getDay, setDay, saveDay } from './store.js';
 import { renderDay, renderPreview, updatePreviewLine, setStatus, mealOptions } from './render.js';
-import { initSheets, openDetail, openGoals, openManual } from './sheets.js';
+import { initSheets, openDetail, openGoals, openManual, openBarcode } from './sheets.js';
+import { fetchProduct } from './off.js';
 
 // ---------- Zustand ----------
 const state = {
@@ -55,12 +56,14 @@ function addToPreview(entry) {
   state.preview.push(entry);
   renderPreview(state.preview);
   setStatus('Prüfe die Menge und füge es dann hinzu.');
+  // Auf dem Handy liegt die Vorschau sonst außerhalb des sichtbaren Bereichs.
+  $('prev').lastElementChild.scrollIntoView({ block: 'center' });
 }
 
 $('mealSel').innerHTML = mealOptions(defaultMeal());
 $('manBtn').onclick = () => openManual(addToPreview);
-// Platzhalter: Barcode eintippen kommt in Schritt 3, die Kamera in Schritt 5.
-$('scanBtn').onclick = () => setStatus('Der Barcode-Scanner kommt in einem der nächsten Schritte.');
+// Vorerst wird der Barcode eingetippt; die Kamera kommt in Schritt 5 dazu.
+$('scanBtn').onclick = () => openBarcode(fetchProduct, addToPreview);
 
 // ✕ in der Vorschau
 $('prev').addEventListener('click', (e) => {

@@ -21,10 +21,10 @@ und wird abgehakt, bevor der nächste beginnt.
 - **Test:** Manuell eintragen läuft über die neue Oberfläche.
 
 ## Schritt 3 – Open Food Facts (erst ohne Kamera)
-- [ ] `js/off.js`: Barcode → Produkt abfragen → in unser Eintragsformat umrechnen
+- [x] `js/off.js`: Barcode → Produkt abfragen → in unser Eintragsformat umrechnen
       (Name, kcal, Protein, Kohlenhydrate, Zucker, Fett, ges. Fettsäuren, Ballaststoffe, Salz).
-- [ ] Feld „Barcode eintippen“ als Zwischenlösung und späterer Notfall-Weg.
-- [ ] Meldungen für „nicht gefunden“, „offline“, „Werte unvollständig“.
+- [x] Feld „Barcode eintippen“ als Zwischenlösung und späterer Notfall-Weg.
+- [x] Meldungen für „nicht gefunden“, „offline“, „Werte unvollständig“.
 - **Test:** `3017620422003` eintippen → Nutella mit Nährwerten erscheint in der Vorschau.
 
 ## Schritt 4 – Mikronährstoffe und Portionsgröße

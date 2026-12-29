@@ -52,6 +52,7 @@ prototyp/index.html     der ursprüngliche Prototyp (nur zum Nachschauen, nicht 
 - Ein Eintrag: `{ id, name, menge, g, meal, per100: { kcal, protein, kh, zucker, fett, gfs, bst, salz },
   mikro: [{ n, v, u }], src, barcode? }`
   - Alle Nährwerte werden **pro 100 g** gespeichert; angezeigt wird `per100 × g / 100`.
+  - Ein Wert `null` in `per100` heißt **unbekannt** (nicht 0). Beim Summieren zählt er als 0.
   - `mikro[].v` ist pro 100 g in der Einheit `u` (`mg` oder `µg`).
   - `src`: `manual` | `off` (Open Food Facts) | alte Werte `ai`/`label` aus dem Prototyp weiter anzeigen können.
   - `meal`: `fruehstueck` | `mittag` | `abend` | `snack`.
