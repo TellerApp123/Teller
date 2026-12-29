@@ -6,7 +6,6 @@
 // Deshalb muss man bei Änderungen an der App hier nichts hochzählen.
 
 const CACHE = 'teller-app';
-const FONT_CACHE = 'teller-schriften';
 const LIBRARY = 'vendor/barcode-detector-3.2.6/';
 const SLOW_MS = 4000; // antwortet das Internet so lange nicht, nehmen wir die Kopie
 
@@ -16,6 +15,8 @@ const APP_FILES = [
   'manifest.webmanifest',
   'css/style.css',
   'js/app.js',
+  'js/backup.js',
+  'js/crypto.js',
   'js/extra-foods.js',
   'js/foods.js',
   'js/nutrition.js',
@@ -32,10 +33,12 @@ const APP_FILES = [
   LIBRARY + 'ponyfill.js',
   LIBRARY + 'zxing-exported.js',
   LIBRARY + 'zxing_reader.wasm',
+  'vendor/outfit-v15/outfit-latin.woff2',
+  'vendor/outfit-v15/outfit-latin-ext.woff2',
+  'vendor/inter-v21/inter-latin.woff2',
+  'vendor/inter-v21/inter-latin-ext.woff2',
   'daten/bls-4.0.json',
 ];
-
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 // Beim ersten Besuch: alle App-Dateien ablegen.
 self.addEventListener('install', (event) => {
@@ -48,26 +51,29 @@ self.addEventListener('install', (event) => {
   })());
 });
 
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    await caches.delete('teller-schriften'); // Rest aus der Zeit, als die Schriften von Google kamen
+    await self.clients.claim();
+  })());
+});
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
 
-  if (FONT_HOSTS.includes(url.hostname)) {
-    event.respondWith(copyFirst(request, FONT_CACHE));
-  } else if (url.href.startsWith(self.registration.scope)) {
-    // Bibliothek und Lebensmittel-Daten ändern sich nie (die Versionsnummer steht im Namen).
+  if (url.href.startsWith(self.registration.scope)) {
+    // Bibliotheken, Schriften und Lebensmittel-Daten ändern sich nie (die Versionsnummer steht im Namen).
     const neverChanges = /\/(vendor|daten)\//.test(url.pathname);
-    event.respondWith(neverChanges ? copyFirst(request, CACHE) : internetFirst(event));
+    event.respondWith(neverChanges ? copyFirst(request) : internetFirst(event));
   }
   // Alles andere, z. B. Open Food Facts, geht unverändert ins Internet.
 });
 
 /** Kopie benutzen; gibt es keine, laden und ablegen. */
-async function copyFirst(request, cacheName) {
-  const cache = await caches.open(cacheName);
+async function copyFirst(request) {
+  const cache = await caches.open(CACHE);
   const copy = await cache.match(request);
   if (copy) return copy;
   const response = await fetch(request);

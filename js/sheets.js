@@ -215,6 +215,61 @@ export function openSearch({ onFound, onScan, onManual }) {
   search(); // lädt die Liste schon, während man noch tippt
 }
 
+// ---------- Datensicherung ----------
+
+/**
+ * counts: { days, entries } – so viel steht in der Sicherung
+ * onExport(password)       – legt die Datei an, liefert einen Text für die Anzeige
+ * onImport(file, password) – spielt eine Datei ein, liefert einen Text oder wirft einen Fehler mit Text
+ */
+const MIN_PASSWORD = 8;
+
+export function openBackup(counts, { onExport, onImport }) {
+  openSheet(`<h2>Daten sichern</h2>
+    <p class="src">Gerade gespeichert: ${fmt(counts.entries)} ${counts.entries === 1 ? 'Eintrag' : 'Einträge'} an ${fmt(counts.days)} ${counts.days === 1 ? 'Tag' : 'Tagen'} und deine Ziele.</p>
+    <label class="fld">Passwort (mindestens ${MIN_PASSWORD} Zeichen)<input type="password" id="xPass" autocomplete="new-password"></label>
+    <label class="fld">Passwort wiederholen<input type="password" id="xPass2" autocomplete="new-password"></label>
+    <button class="pri wide" id="xExport">Sicherung erstellen</button>
+    <p class="src" style="margin-top:8px">Die Datei ist verschlüsselt und lässt sich nur mit diesem Passwort öffnen. <b>Vergisst du es, ist die Sicherung verloren.</b> Merk es dir gut, am besten in deiner Passwort-App.</p>
+    <p class="src" style="margin-top:8px">Auf dem iPhone wählst du danach „In Dateien sichern“. Am besten in iCloud Drive, dann ist sie auch bei einem neuen iPhone noch da.</p>
+    <h2 class="next">Wiederherstellen</h2>
+    <label class="fld">Passwort der Sicherung<input type="password" id="xOldPass" autocomplete="current-password"></label>
+    <button class="ghost wide" id="xImport">Datei auswählen</button>
+    <p class="src" style="margin-top:8px">Ergänzt nur, was fehlt. Vorhandene Einträge und Ziele bleiben, wie sie sind.</p>
+    <input type="file" id="xFile" accept=".json,application/json" hidden>
+    <p class="status" id="xStatus" role="status"></p>
+    <div class="acts"><button class="ghost" data-close>Schließen</button></div>`);
+  $('sheet').focus(); // sonst klappt auf dem iPhone sofort die Tastatur auf
+
+  const status = $('xStatus');
+  async function run(action) {
+    status.className = 'status';
+    status.textContent = '';
+    try {
+      const text = await action();
+      if (status.isConnected) status.textContent = text;
+    } catch (error) {
+      if (!status.isConnected) return;
+      status.className = 'status err';
+      status.textContent = error.message;
+    }
+    status.scrollIntoView({ block: 'center' }); // die Meldung steht sonst unter dem Bildschirmrand
+  }
+
+  $('xExport').onclick = () => run(async () => {
+    const password = $('xPass').value;
+    if (password.length < MIN_PASSWORD) throw new Error(`Das Passwort braucht mindestens ${MIN_PASSWORD} Zeichen.`);
+    if (password !== $('xPass2').value) throw new Error('Die beiden Passwörter sind nicht gleich.');
+    return onExport(password);
+  });
+  $('xImport').onclick = () => $('xFile').click();
+  $('xFile').onchange = () => {
+    const file = $('xFile').files[0];
+    $('xFile').value = ''; // damit man dieselbe Datei noch einmal wählen kann
+    if (file) run(() => onImport(file, $('xOldPass').value));
+  };
+}
+
 // ---------- Manuell eintragen ----------
 
 const MANUAL_FIELDS = [

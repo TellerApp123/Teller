@@ -90,3 +90,101 @@ export function recentEntries(limit) {
   }
   return [...found.values()];
 }
+
+// ---------- Datensicherung ----------
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const MEAL_KEYS = ['fruehstueck', 'mittag', 'abend', 'snack'];
+
+/** Fehler, dessen Text man direkt in der App anzeigen kann. */
+export class BackupError extends Error {}
+
+/** Alle Ziele und Einträge als ein Objekt, bereit zum Speichern in einer Datei. */
+export function createBackup() {
+  const days = {};
+  for (const key of savedDayKeys()) {
+    const entries = getDay(key);
+    if (entries.length) days[key] = entries;
+  }
+  return { app: 'teller', version: 1, erstellt: new Date().toISOString(), goals: loadGoals(), days };
+}
+
+/** Anzahl der Tage und Einträge in einer Sicherung */
+export function countBackup({ days }) {
+  const lists = Object.values(days);
+  return { days: lists.length, entries: lists.reduce((sum, list) => sum + list.length, 0) };
+}
+
+const isObject = (x) => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+/** Ist das ein brauchbarer Eintrag? Eine Datei könnte beschädigt oder verändert sein. */
+function isValidEntry(entry) {
+  return isObject(entry) && typeof entry.id === 'string' && typeof entry.name === 'string' &&
+    Number.isFinite(entry.g) && MEAL_KEYS.includes(entry.meal) && isObject(entry.per100) &&
+    (entry.mikro === undefined || (Array.isArray(entry.mikro) && entry.mikro.every(isObject))) &&
+    (entry.einheiten === undefined || (Array.isArray(entry.einheiten) &&
+      entry.einheiten.every((unit) => isObject(unit) && typeof unit.n === 'string' && Number.isFinite(unit.g)))) &&
+    (entry.ml === undefined || entry.ml > 0);
+}
+
+/**
+ * Sicherung einspielen. Es wird nur ergänzt: Was schon da ist, bleibt unverändert.
+ * Gibt { added, skipped, goalsRestored } zurück oder wirft einen BackupError.
+ */
+export function restoreBackup(backup) {
+  if (!isObject(backup) || backup.app !== 'teller' || !isObject(backup.days)) {
+    throw new BackupError('Das ist keine Sicherung von Teller.');
+  }
+  if (backup.version !== 1) throw new BackupError('Diese Sicherung stammt aus einer neueren Teller-Version. Lade die App neu und versuch es noch einmal.');
+
+  let added = 0;
+  let skipped = 0; // unbrauchbare Einträge
+  const before = new Map(); // zum Zurücknehmen, falls der Speicher voll ist
+
+  for (const [key, entries] of Object.entries(backup.days)) {
+    if (!DAY_KEY.test(key) || !Array.isArray(entries)) {
+      skipped++;
+      continue;
+    }
+    const current = getDay(key);
+    const knownIds = new Set(current.map((entry) => entry.id));
+    const missing = [];
+    for (const entry of entries) {
+      if (!isValidEntry(entry)) {
+        skipped++;
+      } else if (!knownIds.has(entry.id)) {
+        knownIds.add(entry.id);
+        missing.push({ ...entry, mikro: entry.mikro || [] });
+      }
+    }
+    if (!missing.length) continue;
+
+    before.set(key, current);
+    setDay(key, [...current, ...missing]);
+    if (!saveDay(key)) {
+      for (const [oldKey, oldEntries] of before) {
+        setDay(oldKey, oldEntries);
+        saveDay(oldKey);
+      }
+      throw new BackupError('Der Speicher reicht nicht aus. Es wurde nichts verändert.');
+    }
+    added += missing.length;
+  }
+
+  // Ziele nur übernehmen, wenn hier noch keine eingestellt sind.
+  let goalsRestored = false;
+  if (!read('settings')?.goals && isObject(backup.goals)) {
+    const goals = { ...DEFAULT_GOALS };
+    for (const key of Object.keys(goals)) if (backup.goals[key] > 0) goals[key] = Number(backup.goals[key]);
+    goalsRestored = saveGoals(goals);
+  }
+  return { added, skipped, goalsRestored };
+}
+
+/** Zeitpunkt der letzten Sicherung (Date) oder null */
+export function lastBackupDate() {
+  const date = new Date(read('backup')?.am ?? NaN);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export const rememberBackup = () => write('backup', { am: new Date().toISOString() });

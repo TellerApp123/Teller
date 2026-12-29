@@ -10,6 +10,12 @@ export function setStatus(text, isError = false) {
   el.className = 'status' + (isError ? ' err' : '');
 }
 
+/** Zeile am Seitenende: wann zuletzt gesichert wurde (date ist null, wenn noch nie) */
+export function renderBackupInfo(date) {
+  $('backupInfo').textContent = 'Letzte Sicherung: ' +
+    (date ? date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : 'noch keine');
+}
+
 /** <option>-Liste für die Mahlzeit-Auswahl */
 export const mealOptions = (selected) =>
   MEALS.map(([key, label]) => `<option value="${key}"${key === selected ? ' selected' : ''}>${label}</option>`).join('');

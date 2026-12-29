@@ -1,3 +1,9 @@
+/* Schriften liegen im Projekt, damit beim Öffnen nichts von Google geladen wird.
+   „latin“ reicht für Deutsch; „latin-ext“ lädt der Browser nur bei Zeichen wie ł oder ş. */
+@font-face{font-family:Outfit;font-weight:500 700;font-display:swap;src:url(../vendor/outfit-v15/outfit-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:Outfit;font-weight:500 700;font-display:swap;src:url(../vendor/outfit-v15/outfit-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:Inter;font-weight:400 600;font-display:swap;src:url(../vendor/inter-v21/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:Inter;font-weight:400 600;font-display:swap;src:url(../vendor/inter-v21/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 /* VOICE: friendly, calm everyday app – like a shipped product, not a dashboard.
    IDEA: a kitchen notepad next to a plate: the day is filled meal by meal.
    PICTURE: the live calorie ring + macro bars on top, the meals list as the working thing.
@@ -103,6 +109,10 @@ button:disabled{opacity:.55;cursor:default}
 .fhits{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .fhits .ent{padding:10px 0}.fhits .ent:first-child{border-top:0}
 .find .src a{color:inherit}
+/* Datensicherung */
+.backupbtn{display:block;margin:10px auto 0}
+.sheet .wide{width:100%;margin-top:10px}
+.sheet .next{margin-top:22px}
 /* Zuletzt gegessen */
 .recent{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
 .recent h3{font-size:16px;margin-bottom:6px}

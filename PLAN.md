@@ -73,10 +73,16 @@ und wird abgehakt, bevor der nächste beginnt.
 - **Test:** „Banane“ → ½ Stück, „Milch“ → 250 ml, „Whey“ → 1 Messlöffel.
 
 ## Schritt 9 – Datensicherung
-- [ ] Export aller Daten als JSON-Datei und Import zurück.
+- [x] Export aller Daten als JSON-Datei und Import zurück (ergänzt nur, überschreibt nichts).
+- [x] Sicherung mit Passwort verschlüsselt, damit niemand sonst die Mahlzeiten lesen kann.
+- [x] Datum der letzten Sicherung am Seitenende.
 - **Test:** Exportieren, Browser-Daten löschen, importieren → alles wieder da.
 
+## Schritt 10 – Teller für andere
+- [x] Schriften liegen im Projekt statt bei Google (Datenschutz, und sie sind auch offline da).
+- **Test:** Netzwerk-Protokoll zeigt keine Abfrage an Google.
+
 ## Später (optional)
-- KI-Erkennung aus Text oder Etikett-Foto wieder einbauen. Braucht einen kleinen Server, der den
-  API-Schlüssel geheim hält – darf nicht in den Browser-Code.
+- Foto-Erkennung von Mahlzeiten nur, wenn sie ganz auf dem Gerät läuft. **Entscheidung des Besitzers
+  (29.12.2026): Bilder gehen an keinen KI-Anbieter.**
 - Wochen-/Verlaufsansicht, eigene Rezepte, Sync zwischen Geräten.

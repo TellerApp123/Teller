@@ -21,6 +21,8 @@ und kann Produkte per Barcode scannen (Daten von Open Food Facts).
 - Fremd-Bibliotheken werden als Datei nach `vendor/` kopiert (mit Versionsnummer im Ordnernamen),
   nicht live von einem CDN geladen. Aktuell: `barcode-detector` 3.2.6 (Barcode-Erkennung, MIT-Lizenz,
   nutzt intern zxing-wasm), weil Safari auf dem iPhone die eingebaute `BarcodeDetector`-API nicht hat.
+  Dazu die Schriften Outfit (v15) und Inter (v21) mit ihrer Lizenz (OFL). **Nichts von Google Fonts laden**, sonst
+  erfährt Google die Internetadresse der Nutzer.
 - Speicherung lokal im Browser über **ein** Modul (`js/store.js`). Kein anderer Code greift
   direkt auf `localStorage` zu.
 - Die App ist eine **PWA**: `manifest.webmanifest` + Service Worker `sw.js`, damit sie auf dem
@@ -42,6 +44,8 @@ js/foods.js             Textsuche in den Durchschnittswerten (BLS)
 js/extra-foods.js       von Hand ergänzte Lebensmittel, die im BLS fehlen (Whey …)
 js/portions.js          übliche Stückgewichte und Portionen, Dichte von Getränken
 js/units.js             Mengen und Einheiten (½ Stück, 250 ml), Mengen-Auswahl
+js/backup.js            Sicherungs-Datei anlegen und einlesen
+js/crypto.js            verschlüsselt die Sicherung mit einem Passwort (Web Crypto)
 js/scanner.js           Kamera + Barcode-Erkennung
 js/sharpen.js           schärft unscharfe Kamerabilder für die Erkennung nach
 vendor/                 kopierte Fremd-Bibliotheken
@@ -56,7 +60,10 @@ prototyp/index.html     der ursprüngliche Prototyp (nur zum Nachschauen, nicht 
 ## Datenformat (kompatibel zum Prototyp halten)
 
 - Speicher-Schlüssel: `teller:settings` → `{ goals: { kcal, protein, kh, fett } }`
-  und `teller:dYYYY-MM-DD` → `{ entries: [...] }`.
+  und `teller:dYYYY-MM-DD` → `{ entries: [...] }`. Dazu `teller:backup` → `{ am }` (letzte Sicherung).
+- Sicherungs-Datei: immer mit Passwort verschlüsselt, `{ app: 'teller', version: 2, runden, salt, iv, daten }`.
+  Entschlüsselter Inhalt: `{ app: 'teller', version: 1, erstellt, goals, days: { 'YYYY-MM-DD': [Einträge] } }`.
+  Wiederherstellen ergänzt nur Fehlendes. Neue Eintragsfelder auch in `isValidEntry()` in `store.js` bedenken.
 - Ein Eintrag: `{ id, name, menge, g, meal, per100: { kcal, protein, kh, zucker, fett, gfs, bst, salz },
   mikro: [{ n, v, u }], src, barcode?,
   einheiten?: [{ n, g }], einheit?, anzahl?, ml? }`
@@ -112,6 +119,8 @@ prototyp/index.html     der ursprüngliche Prototyp (nur zum Nachschauen, nicht 
 - **Neue Dateien der App in `APP_FILES` in `sw.js` eintragen**, sonst fehlen sie ohne Internet.
   Ein falscher Name dort verhindert, dass der Offline-Speicher überhaupt angelegt wird.
 - Mit Internet gilt immer die neueste Datei. Eine Versionsnummer hochzählen ist nicht nötig.
+- Reagiert nach einer Änderung kein Knopf, mischt der Browser meist alte und neue JS-Dateien. Das kleine Skript in
+  `index.html` holt dann alles aus `APP_FILES` frisch. Es erkennt den Start an `window.tellerStarted` (`js/app.js`).
 - Der eingebaute Browser der Claude-App blockiert Service Worker. Offline in Chrome oder Safari testen.
 
 ## Code-Stil
@@ -123,6 +132,10 @@ prototyp/index.html     der ursprüngliche Prototyp (nur zum Nachschauen, nicht 
 - Alles, was aus Eingaben oder von Open Food Facts kommt, vor dem Einfügen ins HTML mit `esc()` escapen.
 - Hell- und Dunkelmodus erhalten (CSS-Variablen in `:root`).
 - Keine API-Schlüssel oder Passwörter in den Code.
+- **Niemand außer dem Besitzer darf die Mahlzeiten sehen** (Entscheidung des Besitzers): Einträge nie an
+  Server senden, Sicherungen nur verschlüsselt ausgeben, das Passwort nie speichern.
+- **Keine Bilder an KI-Anbieter oder andere Server senden** (Entscheidung des Besitzers). Auch Kamerabilder
+  des Scanners bleiben auf dem Gerät.
 
 ## Git und Veröffentlichung
 

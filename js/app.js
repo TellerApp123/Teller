@@ -1,11 +1,13 @@
 // Startpunkt der App: hält den aktuellen Zustand und verbindet Knöpfe mit Funktionen.
 import { $, dateKey, todayNoon } from './util.js';
 import { MEALS, copyEntry } from './nutrition.js';
-import { loadGoals, saveGoals, getDay, setDay, saveDay, recentEntries } from './store.js';
-import { renderDay, renderRecent, renderPreview, setStatus, mealOptions } from './render.js';
-import { initSheets, openDetail, openGoals, openManual, openScanner, openSearch } from './sheets.js';
+import { loadGoals, saveGoals, getDay, setDay, saveDay, recentEntries, createBackup, countBackup, restoreBackup, lastBackupDate, rememberBackup } from './store.js';
+import { renderDay, renderRecent, renderPreview, renderBackupInfo, setStatus, mealOptions } from './render.js';
+import { initSheets, openDetail, openGoals, openManual, openScanner, openSearch, openBackup } from './sheets.js';
 import { fetchProduct } from './off.js';
 import { amountText } from './units.js';
+import { saveBackupFile, readBackupFile } from './backup.js';
+import { encryptBackup, decryptBackup, isEncrypted } from './crypto.js';
 
 // ---------- Zustand ----------
 const state = {
@@ -25,6 +27,7 @@ const mealName = (meal) => MEALS.find(([key]) => key === meal)[1];
 function refresh() {
   renderDay(state.day, getDay(currentKey()), state.goals);
   renderRecent(recentEntries(RECENT_LIMIT), state.showAllRecent);
+  renderBackupInfo(lastBackupDate());
 }
 
 /** Tag speichern und bei einem Fehler Bescheid geben. */
@@ -152,6 +155,29 @@ $('meals').addEventListener('click', (e) => {
   }
 });
 
+// ---------- Datensicherung ----------
+async function exportData(password) {
+  const result = await saveBackupFile(await encryptBackup(createBackup(), password));
+  if (result === 'cancelled') return 'Abgebrochen, es wurde nichts gesichert.';
+  rememberBackup();
+  refresh();
+  return result === 'shared' ? 'Fertig. Schau kurz nach, ob die Datei dort liegt.' : 'Fertig. Die Datei liegt bei deinen Downloads.';
+}
+
+async function importData(file, password) {
+  let backup = await readBackupFile(file);
+  if (isEncrypted(backup)) backup = await decryptBackup(backup, password);
+  const { added, skipped, goalsRestored } = restoreBackup(backup);
+  state.goals = loadGoals();
+  refresh();
+  const parts = [added ? `${added} ${added === 1 ? 'Eintrag' : 'Einträge'} wiederhergestellt.` : 'Alle Einträge waren schon da.'];
+  if (goalsRestored) parts.push('Deine Ziele sind auch zurück.');
+  if (skipped) parts.push(`${skipped} beschädigte wurden übersprungen.`);
+  return parts.join(' ');
+}
+
+$('backupBtn').onclick = () => openBackup(countBackup(createBackup()), { onExport: exportData, onImport: importData });
+
 // ---------- Zurück in die App ----------
 // Auf dem iPhone bleibt die App im Hintergrund oft tagelang offen. Kommt man zurück,
 // sollen „Heute“ und die vorgeschlagene Mahlzeit wieder stimmen.
@@ -177,6 +203,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------- Start ----------
 initSheets();
 refresh();
+window.tellerStarted = true; // Zeichen für die Selbstreparatur in index.html
 
 // Service Worker anmelden, damit Teller auch ohne Internet startet (siehe sw.js).
 // Klappt das nicht, läuft die App trotzdem, nur eben nicht offline.
