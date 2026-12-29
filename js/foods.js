@@ -2,6 +2,8 @@
 // Die Daten (daten/bls-4.0.json) sind ein Auszug aus dem Bundeslebensmittelschlüssel des
 // Max Rubner-Instituts. Gesucht wird nur auf dem Gerät, der Suchbegriff wird nirgendwohin gesendet.
 import { NUTRIENT_KEYS, makeEntry } from './nutrition.js';
+import { portionsFor } from './portions.js';
+import { EXTRA_FOODS } from './extra-foods.js';
 
 const DATA_URL = 'daten/bls-4.0.json';
 
@@ -29,7 +31,9 @@ const SYNONYMS = {
   huttenkase: 'kornigerfrischkase', naturjoghurt: 'joghurt', sprudel: 'mineralwasser',
   hafermilch: 'haferdrink', sojamilch: 'sojadrink', mandelmilch: 'mandeldrink', haferbrei: 'porridge',
   semmel: 'brotchen', semmeln: 'brotchen', graubrot: 'mischbrot', cola: 'colagetrank',
-  gummibarchen: 'fruchtgummi', proteinriegel: 'energieriegel',
+  gummibarchen: 'fruchtgummi', eiweisspulver: 'proteinpulver', eiweissriegel: 'proteinriegel',
+  eiweissshake: 'proteinpulver', proteinshake: 'proteinpulver', molkenprotein: 'whey',
+  zwiebel: 'speisezwiebel', zwiebeln: 'speisezwiebel', mandel: 'mandelsuss', mandeln: 'mandelsuss', bier: 'pilsnerbier',
   quark: 'speisequark', paprika: 'gemusepaprika', eis: 'speiseeis', wasser: 'trinkwasser',
 };
 
@@ -53,7 +57,7 @@ export function loadFoods() {
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.json();
     })
-    .then((data) => data.lebensmittel.map(prepareFood))
+    .then((data) => [...data.lebensmittel.map(prepareFood), ...EXTRA_FOODS.map(prepareExtra)])
     .catch((error) => {
       loading = null; // beim nächsten Öffnen noch einmal versuchen
       throw error;
@@ -75,9 +79,15 @@ function prepareFood([code, name, macros, micros]) {
     joined += word;
     if (!beforeHyphen.has(word)) ends.add(joined.length);
   }
+  const simpleName = simplify(name);
   const isDish = code[0] === 'X' || code[0] === 'Y'; // fertige Gerichte
   const isPowder = words.some((word) => POWDERS.includes(word));
-  return { name, macros, micros, joined, starts, ends, isDish, isPowder };
+  return { name, macros, micros, joined, starts, ends, isDish, isPowder, src: 'bls', simpleName, group: code[0] };
+}
+
+/** Von Hand ergänztes Lebensmittel (js/extra-foods.js) für die Suche vorbereiten. */
+function prepareExtra({ name, macros, einheiten, ml }) {
+  return { ...prepareFood(['-', name, macros, []]), isPowder: false, src: 'typ', portions: { einheiten, ml } };
 }
 
 // ---------- Suchen ----------
@@ -130,6 +140,7 @@ export function searchFoods(foods, query, limit) {
       points += Math.min(...variants.map(([word, extra]) => matchWord(food, word) + extra));
     }
     if (points === Infinity) continue;
+    if (food.joined === typed.join('')) points -= 6; // heißt genau so, z. B. „Hamburger“
     hits.push({ food, points: points + food.name.length / 20 }); // kurze Namen sind meist das Grundprodukt
   }
   return hits.sort((a, b) => a.points - b.points).slice(0, limit).map((hit) => hit.food);
@@ -142,7 +153,8 @@ export function foodToEntry(food) {
   return makeEntry({
     name: food.name,
     per100: Object.fromEntries(NUTRIENT_KEYS.map((key, i) => [key, food.macros[i]])),
-    mikro: MICROS.map(([n, u], i) => ({ n, v: food.micros[i], u })).filter((micro) => micro.v !== null),
-    src: 'bls',
+    mikro: MICROS.map(([n, u], i) => ({ n, v: food.micros[i], u })).filter((micro) => micro.v != null),
+    src: food.src,
+    ...(food.portions || portionsFor(food.simpleName, food.group)),
   });
 }

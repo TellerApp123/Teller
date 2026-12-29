@@ -39,6 +39,9 @@ js/render.js            Tagesübersicht + Mahlzeiten zeichnen
 js/sheets.js            Detailansicht, Ziele, manuelle Eingabe
 js/off.js               Open-Food-Facts-Abfrage und Umrechnung
 js/foods.js             Textsuche in den Durchschnittswerten (BLS)
+js/extra-foods.js       von Hand ergänzte Lebensmittel, die im BLS fehlen (Whey …)
+js/portions.js          übliche Stückgewichte und Portionen, Dichte von Getränken
+js/units.js             Mengen und Einheiten (½ Stück, 250 ml), Mengen-Auswahl
 js/scanner.js           Kamera + Barcode-Erkennung
 js/sharpen.js           schärft unscharfe Kamerabilder für die Erkennung nach
 vendor/                 kopierte Fremd-Bibliotheken
@@ -55,11 +58,14 @@ prototyp/index.html     der ursprüngliche Prototyp (nur zum Nachschauen, nicht 
 - Speicher-Schlüssel: `teller:settings` → `{ goals: { kcal, protein, kh, fett } }`
   und `teller:dYYYY-MM-DD` → `{ entries: [...] }`.
 - Ein Eintrag: `{ id, name, menge, g, meal, per100: { kcal, protein, kh, zucker, fett, gfs, bst, salz },
-  mikro: [{ n, v, u }], src, barcode? }`
+  mikro: [{ n, v, u }], src, barcode?,
+  einheiten?: [{ n, g }], einheit?, anzahl?, ml? }`
   - Alle Nährwerte werden **pro 100 g** gespeichert; angezeigt wird `per100 × g / 100`.
   - Ein Wert `null` in `per100` heißt **unbekannt** (nicht 0). Beim Summieren zählt er als 0.
   - `mikro[].v` ist pro 100 g in der Einheit `u` (`mg` oder `µg`).
-  - `src`: `manual` | `off` (Open Food Facts) | `bls` (Durchschnittswerte) | alte Werte `ai`/`label` aus dem Prototyp weiter anzeigen können.
+  - `src`: `manual` | `off` (Open Food Facts) | `bls` (Durchschnittswerte) | `typ` (typische Werte aus `extra-foods.js`) | alte Werte `ai`/`label` aus dem Prototyp weiter anzeigen können.
+  - Gerechnet wird immer mit `g`. `einheit` + `anzahl` (z. B. `Stück`, `0.5`) sind nur die Anzeige dazu und
+    dürfen fehlen (alte Einträge). `ml` = Gramm pro 1 ml, nur bei Getränken. Menge nur über `setAmount()` ändern.
   - `meal`: `fruehstueck` | `mittag` | `abend` | `snack`.
 - Kurze Schlüsselnamen (`kh`, `gfs`, `bst`) nicht umbenennen – sonst gehen gespeicherte Daten verloren.
   Wenn das Format sich ändern muss: Migration in `store.js` schreiben.

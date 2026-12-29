@@ -1,5 +1,6 @@
 // Alles rund um Nährwerte: welche es gibt und wie man rechnet.
 import { num, fmt, makeId } from './util.js';
+import { setAmount } from './units.js';
 
 /** Die vier Mahlzeiten: [Schlüssel, Anzeigename] */
 export const MEALS = [
@@ -64,20 +65,26 @@ export const copyEntry = (entry, meal) => ({ ...structuredClone(entry), id: make
 /**
  * Neuen Eintrag im gespeicherten Format bauen.
  * per100: Nährwerte pro 100 g, mikro: [{ n: Name, v: Wert pro 100 g, u: Einheit }]
+ * einheiten, ml: siehe js/units.js. Ohne Menge g gilt: 1 × die erste Einheit.
  */
-export function makeEntry({ name, menge = '', g = 100, per100 = {}, mikro = [], src = 'manual', barcode }) {
+export function makeEntry({ name, g, per100 = {}, mikro = [], src = 'manual', barcode, einheiten = [], ml }) {
   const clean = {};
   // null = unbekannt. Beim Rechnen zählt es als 0, bleibt aber von einer echten 0 unterscheidbar.
   for (const key of NUTRIENT_KEYS) clean[key] = per100[key] == null ? null : num(per100[key]);
   const entry = {
     id: makeId(),
     name: String(name || 'Lebensmittel').slice(0, 80),
-    menge: String(menge).slice(0, 40),
+    menge: '',
     g: num(g) || 100,
     per100: clean,
     mikro,
     src,
   };
   if (barcode) entry.barcode = String(barcode);
+  if (ml) entry.ml = ml;
+  if (einheiten.length) {
+    entry.einheiten = einheiten;
+    if (!g) setAmount(entry, 1, einheiten[0].n);
+  }
   return entry;
 }

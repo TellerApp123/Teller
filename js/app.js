@@ -1,10 +1,11 @@
 // Startpunkt der App: hält den aktuellen Zustand und verbindet Knöpfe mit Funktionen.
-import { $, num, fmt, dateKey, todayNoon } from './util.js';
+import { $, dateKey, todayNoon } from './util.js';
 import { MEALS, copyEntry } from './nutrition.js';
 import { loadGoals, saveGoals, getDay, setDay, saveDay, recentEntries } from './store.js';
-import { renderDay, renderRecent, renderPreview, updatePreviewLine, setStatus, mealOptions } from './render.js';
+import { renderDay, renderRecent, renderPreview, setStatus, mealOptions } from './render.js';
 import { initSheets, openDetail, openGoals, openManual, openScanner, openSearch } from './sheets.js';
 import { fetchProduct } from './off.js';
+import { amountText } from './units.js';
 
 // ---------- Zustand ----------
 const state = {
@@ -83,14 +84,6 @@ $('prev').addEventListener('click', (e) => {
   state.preview.splice(Number(index), 1);
   renderPreview(state.preview);
 });
-// Menge in der Vorschau ändern
-$('prev').addEventListener('input', (e) => {
-  const index = e.target.dataset.g;
-  if (index === undefined) return;
-  state.preview[index].g = num(e.target.value);
-  state.preview[index].menge = ''; // „1 Portion“ stimmt nach dem Ändern nicht mehr
-  updatePreviewLine(index, state.preview[index]);
-});
 
 $('prevCancel').onclick = () => {
   state.preview = [];
@@ -123,7 +116,7 @@ $('recentList').addEventListener('click', (e) => {
   getDay(key).push(copyEntry(entry, meal));
   const saved = persistDay(key);
   refresh();
-  if (saved) setStatus(`${entry.name} (${fmt(entry.g)} g) eingetragen bei ${mealName(meal)}.`);
+  if (saved) setStatus(`${entry.name} (${amountText(entry)}) eingetragen bei ${mealName(meal)}.`);
 });
 
 $('recentMore').onclick = () => {
@@ -144,10 +137,9 @@ $('meals').addEventListener('click', (e) => {
     const entry = getDay(key).find((x) => x.id === entryButton.dataset.ent);
     if (!entry) return;
     openDetail(entry, {
-      onSave({ g, meal }) {
-        if (g !== entry.g) entry.menge = ''; // „1 Portion“ stimmt dann nicht mehr
-        entry.g = g;
-        entry.meal = meal;
+      onSave(changed) {
+        const entries = getDay(key);
+        entries[entries.indexOf(entry)] = changed;
         persistDay(key);
         refresh();
       },

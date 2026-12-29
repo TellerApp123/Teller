@@ -66,6 +66,12 @@ und wird abgehakt, bevor der nächste beginnt.
 - [x] Suche funktioniert auch ohne Internet.
 - **Test:** „Haferflocken“ suchen, 50 g eintragen.
 
+## Schritt 8c – Einheiten und Standardgewichte
+- [x] Stück, Scheibe, Glas, Becher … mit üblichem Gewicht (`js/portions.js`), Getränke in ml.
+- [x] Mengen-Auswahl mit ¼ ⅓ ½ ¾ 1 2 in Vorschau und Detailansicht (`js/units.js`).
+- [x] Fehlende Lebensmittel wie Whey ergänzt (`js/extra-foods.js`).
+- **Test:** „Banane“ → ½ Stück, „Milch“ → 250 ml, „Whey“ → 1 Messlöffel.
+
 ## Schritt 9 – Datensicherung
 - [ ] Export aller Daten als JSON-Datei und Import zurück.
 - **Test:** Exportieren, Browser-Daten löschen, importieren → alles wieder da.

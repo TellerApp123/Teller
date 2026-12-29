@@ -3,7 +3,8 @@
 import { makeEntry } from './nutrition.js';
 
 const API_URL = 'https://world.openfoodfacts.org/api/v2/product/';
-const FIELDS = 'product_name_de,product_name,generic_name,nutriments,serving_quantity';
+const FIELDS = 'product_name_de,product_name,generic_name,nutriments,serving_quantity,serving_quantity_unit,product_quantity,product_quantity_unit';
+const SMALL_PACK = 250; // bis zu dieser Größe isst man eine Packung meist ganz
 const TIMEOUT_MS = 10000;
 const KJ_PER_KCAL = 4.184;
 
@@ -94,12 +95,20 @@ export function productToEntry(barcode, product) {
     throw new LookupError('Das Produkt ist bekannt, aber ohne Nährwerte. Trag es bitte über „Manuell“ ein.');
   }
   const name = product.product_name_de || product.product_name || product.generic_name || 'Produkt ohne Namen';
-  const serving = numberOrNull(product.serving_quantity); // Portionsgröße in g oder ml
+  // Portion und Packung in g oder ml. Bei Getränken gelten die Nährwerte pro 100 ml, also zählt 1 ml wie 1 g.
+  const serving = numberOrNull(product.serving_quantity);
+  const pack = numberOrNull(product.product_quantity);
+  const isDrink = [product.serving_quantity_unit, product.product_quantity_unit].includes('ml');
+  const einheiten = [];
+  if (serving) einheiten.push({ n: 'Portion', g: serving });
+  if (pack && pack !== serving) einheiten.push({ n: 'Packung', g: pack });
+  const startsWithUnit = serving || (pack && pack <= SMALL_PACK);
   return makeEntry({
     name,
     per100,
-    g: serving || 100,
-    menge: serving ? '1 Portion' : '',
+    g: startsWithUnit ? undefined : 100,
+    einheiten,
+    ml: isDrink ? 1 : undefined,
     mikro: readMicros(nutriments),
     src: 'off',
     barcode,

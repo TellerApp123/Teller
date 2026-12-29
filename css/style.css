@@ -36,7 +36,12 @@ input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(-
 .prev{margin-top:12px;display:grid;gap:8px}
 .pitem{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
 .pitem .nm{font-weight:600}.pitem .mac{grid-column:1/-1;font-size:13px;color:var(--mute)}
-.pitem label{display:flex;align-items:center;gap:6px;font-size:14px}.pitem input{width:84px;text-align:right}
+.picker{grid-column:1/-1;display:grid;gap:6px}
+.amount{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px}.amount input{text-align:right}
+/* Schnellwahl ¼ ⅓ ½ ¾ 1 2 */
+.quick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.quick button{padding:0;background:transparent;border:1px solid var(--line)}
+.quick button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
 .x{background:transparent;color:var(--mute);min-width:44px;padding:0}
 .meal{padding:0;overflow:hidden}
 .mhead{display:flex;align-items:center;gap:10px;padding:16px 18px 12px}
@@ -50,6 +55,7 @@ input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(-
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9}
 .modal[hidden]{display:none}
 .sheet{background:var(--card);width:min(720px,100%);max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px 26px;animation:up .25s ease}
+.sheet:focus{outline:none}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .sheet h2{font-size:24px;margin-bottom:4px}.sheet .src{font-size:13px;color:var(--mute);margin:0 0 14px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid2 label,.fld{display:grid;gap:4px;font-size:14px;font-weight:600}

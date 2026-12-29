@@ -1,5 +1,6 @@
 // Zeichnet die Oberfläche: Tagesübersicht, Mahlzeiten und Vorschau-Liste.
-import { $, esc, fmt, fmtInput } from './util.js';
+import { $, esc, fmt } from './util.js';
+import { amountText, showAmountPicker } from './units.js';
 import { MEALS, MACROS, scaled, total, macroLine, missingNutrients } from './nutrition.js';
 
 /** Hinweiszeile unter den Eintragen-Knöpfen. isError färbt sie rot. */
@@ -63,8 +64,7 @@ export function renderDay(day, entries, goals) {
 
 function entryRow(entry) {
   const v = scaled(entry);
-  const amount = [entry.menge, fmt(entry.g) + ' g'].filter(Boolean).join(' · ');
-  return `<button class="ent" data-ent="${esc(entry.id)}"><span>${esc(entry.name)}<small>${esc(amount)}</small></span><span class="kc">${fmt(v.kcal)} kcal</span></button>`;
+  return `<button class="ent" data-ent="${esc(entry.id)}"><span>${esc(entry.name)}<small>${esc(amountText(entry))}</small></span><span class="kc">${fmt(v.kcal)} kcal</span></button>`;
 }
 
 const RECENT_SHORT = 3; // so viele stehen da, bevor man auf „Mehr anzeigen“ tippt
@@ -74,7 +74,7 @@ export function renderRecent(recent, showAll) {
   $('recent').hidden = !recent.length;
   const visible = showAll ? recent : recent.slice(0, RECENT_SHORT);
   $('recentList').innerHTML = visible.map((entry) => `<button class="ent" data-recent="${esc(entry.id)}" aria-label="${esc(entry.name)} eintragen">
-    <span>${esc(entry.name)}<small>${fmt(entry.g)} g · ${fmt(scaled(entry).kcal)} kcal</small></span><span class="plus" aria-hidden="true">+</span></button>`).join('');
+    <span>${esc(entry.name)}<small>${esc(amountText(entry))} · ${fmt(scaled(entry).kcal)} kcal</small></span><span class="plus" aria-hidden="true">+</span></button>`).join('');
   $('recentMore').hidden = recent.length <= RECENT_SHORT;
   $('recentMore').textContent = showAll ? 'Weniger anzeigen' : 'Mehr anzeigen';
 }
@@ -88,13 +88,13 @@ function missingHint(entry) {
 /** Vorschau: Lebensmittel, die noch nicht eingetragen sind (Menge kann noch geändert werden). */
 export function renderPreview(preview) {
   $('prev').innerHTML = preview.map((e, i) => `<div class="pitem"><span class="nm">${esc(e.name)}</span><button class="x" data-rm="${i}" aria-label="Entfernen">✕</button>
-    <label>Menge <input inputmode="decimal" data-g="${i}" value="${fmtInput(e.g)}"> g</label><span id="pq${i}" style="font-size:13px;color:var(--mute)">${esc(e.menge)}</span>
-    <span class="mac" id="pm${i}">${macroLine(scaled(e))}</span>${missingHint(e)}</div>`).join('');
+    <div class="picker" id="pa${i}"></div>
+    <span class="mac" id="pm${i}"></span>${missingHint(e)}</div>`).join('');
+  preview.forEach((entry, i) => {
+    // Beim Ändern der Menge nur die Textzeile erneuern, sonst verliert das Eingabefeld den Cursor.
+    const showLine = () => { $('pm' + i).textContent = `${amountText(entry)} · ${macroLine(scaled(entry))}`; };
+    showAmountPicker($('pa' + i), entry, showLine);
+    showLine();
+  });
   $('prevActs').hidden = !preview.length;
-}
-
-/** Nur die Texte eines Vorschau-Eintrags aktualisieren (beim Tippen der Menge). */
-export function updatePreviewLine(i, entry) {
-  $('pm' + i).textContent = macroLine(scaled(entry));
-  $('pq' + i).textContent = entry.menge;
 }

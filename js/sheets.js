@@ -1,9 +1,10 @@
 // Die Fenster, die von unten hochfahren („Sheets“): Detailansicht, Ziele, manuelle Eingabe.
 // Sie speichern nichts selbst, sondern melden Änderungen über Callback-Funktionen an app.js.
-import { $, esc, num, fmt, fmtInput } from './util.js';
+import { $, esc, num, fmt } from './util.js';
 import { DETAIL_ROWS, scaled, makeEntry, macroLine, missingNutrients } from './nutrition.js';
 import { loadFoods, searchFoods, foodToEntry } from './foods.js';
 import { mealOptions } from './render.js';
+import { amountText, showAmountPicker } from './units.js';
 import { createScanner } from './scanner.js';
 
 // ---------- Grundfunktionen ----------
@@ -22,7 +23,9 @@ export function openSheet(html, { className = '', onClose = null } = {}) {
   $('sheet').className = ('sheet ' + className).trim();
   $('sheet').innerHTML = html;
   $('modal').hidden = false;
-  $('sheet').querySelector('input,button')?.focus();
+  $('sheet').scrollTop = 0;
+  // Erstes Eingabefeld auswählen. Gibt es keins, das Fenster selbst, nicht etwa den Knopf „Löschen“.
+  ($('sheet').querySelector('input') || $('sheet')).focus();
 }
 
 export function closeSheet() {
@@ -46,6 +49,7 @@ const SOURCE_LABELS = {
   manual: 'Manuell eingetragen',
   off: 'Open Food Facts',
   bls: 'Durchschnittswerte, BLS 4.0 (Max Rubner-Institut)',
+  typ: 'Typische Werte, je nach Marke anders',
   label: 'Vom Etikett gelesen (Prototyp)',
   ai: 'Geschätzt von Claude (Prototyp)',
 };
@@ -68,29 +72,34 @@ function microRows(entry) {
 }
 
 /**
- * callbacks.onSave({ g, meal }) – Menge oder Mahlzeit geändert
+ * callbacks.onSave(entry) – bekommt eine geänderte Kopie (andere Menge oder Mahlzeit)
  * callbacks.onDelete()         – Eintrag löschen
  */
 export function openDetail(entry, { onSave, onDelete }) {
-  const source = [SOURCE_LABELS[entry.src] || '', entry.menge, entry.barcode ? 'EAN ' + entry.barcode : '']
+  const source = [SOURCE_LABELS[entry.src] || '', entry.barcode ? 'EAN ' + entry.barcode : '']
     .filter(Boolean).map(esc).join(' · ');
   const hasMicros = entry.mikro?.length > 0;
 
   openSheet(`<h2>${esc(entry.name)}</h2><p class="src">${source}</p>
-    <div class="grid2"><label>Menge (g)<input id="dG" inputmode="decimal" value="${fmtInput(entry.g)}"></label><label>Mahlzeit<select id="dMeal">${mealOptions(entry.meal)}</select></label></div>
+    <div class="picker" id="dAmount"></div><p class="src" id="dSize" style="margin:6px 0 12px"></p>
+    <div class="grid2"><label>Mahlzeit<select id="dMeal">${mealOptions(entry.meal)}</select></label></div>
     <table id="dTab">${nutrientRows(entry)}</table>
     ${missingNutrients(entry).length ? '<p class="src" style="margin-top:8px">– heißt: Wert unbekannt, zählt in der Summe als 0.</p>' : ''}
     ${hasMicros ? `<h3>Mikronährstoffe</h3><table id="dMik">${microRows(entry)}</table>` : ''}
     <div class="acts"><button class="del" id="dDel">Löschen</button><button class="ghost" data-close>Abbrechen</button><button class="pri" id="dSave">Speichern</button></div>`);
 
   // Beim Tippen der Menge die Tabellen sofort neu berechnen (noch ohne zu speichern).
-  $('dG').addEventListener('input', () => {
-    const preview = { ...entry, g: num($('dG').value) };
-    $('dTab').innerHTML = nutrientRows(preview);
-    if (hasMicros) $('dMik').innerHTML = microRows(preview);
-  });
+  const draft = structuredClone(entry);
+  const showValues = () => {
+    $('dSize').textContent = amountText(draft);
+    $('dTab').innerHTML = nutrientRows(draft);
+    if (hasMicros) $('dMik').innerHTML = microRows(draft);
+  };
+  showAmountPicker($('dAmount'), draft, showValues);
+  showValues();
   $('dSave').onclick = () => {
-    onSave({ g: num($('dG').value) || entry.g, meal: $('dMeal').value });
+    const changed = draft.g ? draft : structuredClone(entry); // leere Menge: alte behalten
+    onSave({ ...changed, meal: $('dMeal').value });
     closeSheet();
   };
   $('dDel').onclick = () => {
@@ -155,7 +164,7 @@ export function openSearch({ onFound, onScan, onManual }) {
     <p class="status" id="fStatus" role="status"></p>
     <div class="fhits" id="fHits"></div>
     <div class="acts"><button class="ghost" id="fScan">Barcode scannen</button><button class="ghost" id="fManual">Manuell</button></div>
-    <p class="src">Durchschnittswerte: Max Rubner-Institut, <a href="https://blsdb.de" target="_blank" rel="noopener">Bundeslebensmittelschlüssel 4.0</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, gekürzt und gerundet.</p>`, { className: 'find' });
+    <p class="src">Durchschnittswerte: Max Rubner-Institut, <a href="https://blsdb.de" target="_blank" rel="noopener">Bundeslebensmittelschlüssel 4.0</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, gekürzt und gerundet. Ergänzt mit Werten aus Open Food Facts.</p>`, { className: 'find' });
 
   const input = $('fText');
   const list = $('fHits');
@@ -180,13 +189,13 @@ export function openSearch({ onFound, onScan, onManual }) {
     hits = query.length < 2 ? [] : searchFoods(foods, query, SEARCH_LIMIT);
     list.innerHTML = hits.map((food, i) => {
       const entry = foodToEntry(food);
-      return `<button class="ent" data-hit="${i}"><span>${esc(food.name)}<small>${macroLine(scaled(entry))}</small></span></button>`;
+      return `<button class="ent" data-hit="${i}"><span>${esc(food.name)}<small>${esc(amountText(entry))} · ${macroLine(scaled(entry))}</small></span></button>`;
     }).join('');
     list.scrollTop = 0;
 
     if (query.length < 2) status.textContent = 'Tippe ein, was du gegessen hast.';
     else if (!hits.length) status.textContent = 'Nichts gefunden. Versuch ein allgemeineres Wort. Markenprodukte findest du über den Barcode.';
-    else status.textContent = 'Werte pro 100 g. Die Menge stellst du gleich ein.';
+    else status.textContent = 'Übliche Mengen als Richtwert. Deine stellst du gleich ein.';
   }
 
   input.addEventListener('input', search);
@@ -209,24 +218,30 @@ export function openSearch({ onFound, onScan, onManual }) {
 // ---------- Manuell eintragen ----------
 
 const MANUAL_FIELDS = [
-  ['g', 'Gegessen (g)'], ['kcal', 'kcal / 100 g'],
-  ['protein', 'Protein / 100 g'], ['kh', 'Kohlenhydrate / 100 g'],
-  ['zucker', 'davon Zucker / 100 g'], ['fett', 'Fett / 100 g'],
-  ['gfs', 'ges. Fettsäuren / 100 g'], ['bst', 'Ballaststoffe / 100 g'],
-  ['salz', 'Salz / 100 g'],
+  ['g', 'Eine Portion (g oder ml)'], ['kcal', 'Kalorien (kcal)'],
+  ['protein', 'Protein (g)'], ['kh', 'Kohlenhydrate (g)'],
+  ['zucker', 'davon Zucker (g)'], ['fett', 'Fett (g)'],
+  ['gfs', 'ges. Fettsäuren (g)'], ['bst', 'Ballaststoffe (g)'],
+  ['salz', 'Salz (g)'],
 ];
 
 /** onAdd(entry) bekommt den fertigen Eintrag für die Vorschau. */
 export function openManual(onAdd) {
-  openSheet(`<h2>Manuell eintragen</h2><p class="src">Werte pro 100 g, z. B. von der Verpackung.</p>
+  openSheet(`<h2>Manuell eintragen</h2><p class="src">Nährwerte pro 100 g oder 100 ml, so wie auf der Verpackung.</p>
     <label class="fld">Name<input id="mN" placeholder="z. B. Skyr natur"></label>
+    <label class="fld" style="margin-top:10px">Art<select id="mKind"><option value="g">Essen (Gramm)</option><option value="ml">Getränk (Milliliter)</option></select></label>
     <div class="grid2" style="margin-top:10px">${MANUAL_FIELDS.map(([key, label]) => `<label>${label}<input id="m_${key}" inputmode="decimal"></label>`).join('')}</div>
     <div class="acts"><button class="ghost" data-close>Abbrechen</button><button class="pri" id="mAdd">Zur Vorschau</button></div>`);
 
   $('mAdd').onclick = () => {
     const per100 = {};
     for (const [key] of MANUAL_FIELDS) if (key !== 'g') per100[key] = $('m_' + key).value;
-    onAdd(makeEntry({ name: $('mN').value.trim(), g: $('m_g').value, per100, src: 'manual' }));
+    onAdd(makeEntry({
+      name: $('mN').value.trim(),
+      per100,
+      einheiten: [{ n: 'Portion', g: num($('m_g').value) || 100 }],
+      ml: $('mKind').value === 'ml' ? 1 : undefined, // die Werte gelten pro 100 ml
+    }));
     closeSheet();
   };
 }
