@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Grüner Grund, weißer Teller, Ring in den Makro-Farben Protein, Kohlenhydrate, Fett -->
+  <rect width="512" height="512" fill="#2f7d4f"/>
+  <circle cx="256" cy="256" r="190" fill="#ffffff"/>
+  <circle cx="256" cy="256" r="74" fill="#f1f0e8"/>
+  <g fill="none" stroke-width="42" stroke-linecap="round">
+  <path d="M286.0 135.7A124 124 0 0 1 375.2 290.2" stroke="#e4572e"/>
+  <path d="M345.2 342.1A124 124 0 0 1 166.8 342.1" stroke="#e9a23b"/>
+  <path d="M136.8 290.2A124 124 0 0 1 226.0 135.7" stroke="#7a9a3a"/>
+  </g>
+</svg>

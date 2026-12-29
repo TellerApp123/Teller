@@ -42,7 +42,8 @@ js/scanner.js           Kamera + Barcode-Erkennung
 js/sharpen.js           schärft unscharfe Kamerabilder für die Erkennung nach
 vendor/                 kopierte Fremd-Bibliotheken
 icons/                  App-Icons für das iPhone
-manifest.webmanifest, sw.js
+manifest.webmanifest    Name, Icon und Farben der App
+sw.js                   Service Worker: Kopien der App-Dateien für den Start ohne Internet
 prototyp/index.html     der ursprüngliche Prototyp (nur zum Nachschauen, nicht ändern)
 ```
 
@@ -85,6 +86,13 @@ prototyp/index.html     der ursprüngliche Prototyp (nur zum Nachschauen, nicht 
 - `env(safe-area-inset-*)` beachten (Notch / Home-Leiste).
 - Safari kann lokale Daten von selten besuchten Websites löschen. Darum: App zum Home-Bildschirm
   hinzufügen und die Export-Funktion für Backups anbieten.
+
+## Offline (sw.js)
+
+- **Neue Dateien der App in `APP_FILES` in `sw.js` eintragen**, sonst fehlen sie ohne Internet.
+  Ein falscher Name dort verhindert, dass der Offline-Speicher überhaupt angelegt wird.
+- Mit Internet gilt immer die neueste Datei. Eine Versionsnummer hochzählen ist nicht nötig.
+- Der eingebaute Browser der Claude-App blockiert Service Worker. Offline in Chrome oder Safari testen.
 
 ## Code-Stil
 

@@ -57,3 +57,36 @@ export function setDay(key, entries) {
 export function saveDay(key) {
   return write('d' + key, { entries: getDay(key) });
 }
+
+// ---------- Zuletzt gegessen ----------
+
+/** Alle gespeicherten Tage, der neueste zuerst, z. B. ["2026-12-29", "2026-12-28"] */
+function savedDayKeys() {
+  const dayPattern = new RegExp(`^${PREFIX}d(\\d{4}-\\d{2}-\\d{2})$`);
+  try {
+    return Object.keys(localStorage)
+      .map((key) => key.match(dayPattern)?.[1])
+      .filter(Boolean)
+      .sort()
+      .reverse();
+  } catch {
+    return []; // Speicher gesperrt
+  }
+}
+
+/**
+ * Die zuletzt eingetragenen Lebensmittel, jedes nur einmal und mit der letzten Menge.
+ * Dafür braucht es keinen eigenen Speicher: Wir lesen einfach die vorhandenen Tage.
+ */
+export function recentEntries(limit) {
+  const found = new Map();
+  for (const day of savedDayKeys()) {
+    // slice() kopiert die Liste, damit reverse() nicht den gespeicherten Tag umdreht
+    for (const entry of getDay(day).slice().reverse()) {
+      const sameFood = entry.barcode || String(entry.name).trim().toLowerCase();
+      if (!found.has(sameFood)) found.set(sameFood, entry);
+      if (found.size >= limit) return [...found.values()];
+    }
+  }
+  return [...found.values()];
+}

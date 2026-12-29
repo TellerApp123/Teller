@@ -1,8 +1,8 @@
 // Startpunkt der App: hält den aktuellen Zustand und verbindet Knöpfe mit Funktionen.
-import { $, num, dateKey, todayNoon } from './util.js';
-import { MEALS } from './nutrition.js';
-import { loadGoals, saveGoals, getDay, setDay, saveDay } from './store.js';
-import { renderDay, renderPreview, updatePreviewLine, setStatus, mealOptions } from './render.js';
+import { $, num, fmt, dateKey, todayNoon } from './util.js';
+import { MEALS, copyEntry } from './nutrition.js';
+import { loadGoals, saveGoals, getDay, setDay, saveDay, recentEntries } from './store.js';
+import { renderDay, renderRecent, renderPreview, updatePreviewLine, setStatus, mealOptions } from './render.js';
 import { initSheets, openDetail, openGoals, openManual, openScanner } from './sheets.js';
 import { fetchProduct } from './off.js';
 
@@ -11,18 +11,26 @@ const state = {
   day: todayNoon(),   // welcher Tag gerade angezeigt wird
   goals: loadGoals(), // Tagesziele
   preview: [],        // Lebensmittel, die noch nicht eingetragen sind
+  showAllRecent: false, // „Zuletzt gegessen“ aufgeklappt?
 };
+
+const RECENT_LIMIT = 30; // höchstens so viele Lebensmittel unter „Zuletzt gegessen“
 
 const currentKey = () => dateKey(state.day);
 
-/** Tagesansicht neu zeichnen. */
+const mealName = (meal) => MEALS.find(([key]) => key === meal)[1];
+
+/** Tagesansicht und „Zuletzt gegessen“ neu zeichnen. */
 function refresh() {
   renderDay(state.day, getDay(currentKey()), state.goals);
+  renderRecent(recentEntries(RECENT_LIMIT), state.showAllRecent);
 }
 
 /** Tag speichern und bei einem Fehler Bescheid geben. */
 function persistDay(key) {
-  if (!saveDay(key)) setStatus('Speichern hat nicht geklappt – ist der Browser im privaten Modus?', true);
+  if (saveDay(key)) return true;
+  setStatus('Speichern hat nicht geklappt – ist der Browser im privaten Modus?', true);
+  return false;
 }
 
 /** Je nach Uhrzeit die passende Mahlzeit vorauswählen. */
@@ -96,9 +104,27 @@ $('prevAdd').onclick = () => {
   }
   state.preview = [];
   renderPreview(state.preview);
-  persistDay(key);
+  const saved = persistDay(key);
   refresh();
-  setStatus('Eingetragen bei ' + MEALS.find(([k]) => k === meal)[1] + '.');
+  if (saved) setStatus(`Eingetragen bei ${mealName(meal)}.`);
+};
+
+// ---------- Zuletzt gegessen ----------
+$('recentList').addEventListener('click', (e) => {
+  const button = e.target.closest('[data-recent]');
+  const entry = button && recentEntries(RECENT_LIMIT).find((x) => x.id === button.dataset.recent);
+  if (!entry) return;
+  const key = currentKey();
+  const meal = $('mealSel').value;
+  getDay(key).push(copyEntry(entry, meal));
+  const saved = persistDay(key);
+  refresh();
+  if (saved) setStatus(`${entry.name} (${fmt(entry.g)} g) eingetragen bei ${mealName(meal)}.`);
+});
+
+$('recentMore').onclick = () => {
+  state.showAllRecent = !state.showAllRecent;
+  refresh();
 };
 
 // ---------- Mahlzeiten-Liste: „+“ und Antippen eines Eintrags ----------
@@ -130,6 +156,35 @@ $('meals').addEventListener('click', (e) => {
   }
 });
 
+// ---------- Zurück in die App ----------
+// Auf dem iPhone bleibt die App im Hintergrund oft tagelang offen. Kommt man zurück,
+// sollen „Heute“ und die vorgeschlagene Mahlzeit wieder stimmen.
+const LONG_PAUSE_MS = 30 * 60 * 1000; // 30 Minuten
+let today = dateKey(todayNoon());
+let hiddenSince = Date.now();
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    hiddenSince = Date.now();
+    return;
+  }
+  const newToday = dateKey(todayNoon());
+  if (newToday !== today) {
+    if (currentKey() === today) state.day = todayNoon(); // wer „Heute“ ansah, sieht wieder heute
+    today = newToday;
+    refresh();
+  }
+  const wasLongAway = Date.now() - hiddenSince > LONG_PAUSE_MS;
+  if (wasLongAway && !state.preview.length) $('mealSel').value = defaultMeal();
+});
+
 // ---------- Start ----------
 initSheets();
 refresh();
+
+// Service Worker anmelden, damit Teller auch ohne Internet startet (siehe sw.js).
+// Klappt das nicht, läuft die App trotzdem, nur eben nicht offline.
+// Erst nach dem Laden der Seite, damit der Start dadurch nicht langsamer wird.
+window.addEventListener('load', () => {
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+});

@@ -42,20 +42,21 @@ und wird abgehakt, bevor der nächste beginnt.
 - **Test:** Am Mac mit Webcam einen Barcode vor die Kamera halten.
 
 ## Schritt 6 – Zuletzt gegessen
-- [ ] Gescannte/eingetragene Produkte merken und als „Zuletzt“-Liste anbieten,
+- [x] Gescannte/eingetragene Produkte merken und als „Zuletzt“-Liste anbieten,
       damit Dinge wie der tägliche Joghurt ohne erneuten Scan eingetragen werden.
 - **Test:** Ein gestern gescanntes Produkt heute mit einem Tipp eintragen.
 
 ## Schritt 7 – PWA für das iPhone
-- [ ] `manifest.webmanifest`, App-Icons, `apple-touch-icon`, Statusleisten-Farbe.
-- [ ] Service Worker: App-Dateien offline verfügbar (Scannen braucht weiterhin Internet).
-- [ ] Safe-Area-Abstände für Notch und Home-Leiste.
+- [x] `manifest.webmanifest`, App-Icons, `apple-touch-icon`, Statusleisten-Farbe.
+- [x] Service Worker: App-Dateien offline verfügbar (Scannen braucht weiterhin Internet).
+- [x] Safe-Area-Abstände für Notch und Home-Leiste.
 - **Test:** Lighthouse/Browser zeigt die App als installierbar.
 
 ## Schritt 8 – Online stellen und am iPhone testen
 (Vorgezogen vor Schritt 6 und 7, um den Scanner früh auf dem iPhone zu testen.)
-- [ ] GitHub-Konto + Repository, GitHub Pages einschalten (kostenlos, mit HTTPS).
-- [ ] Auf dem iPhone in Safari öffnen → „Teilen → Zum Home-Bildschirm“.
+- [x] GitHub-Konto + Repository, GitHub Pages einschalten (kostenlos, mit HTTPS).
+- [x] Auf dem iPhone in Safari öffnen und den Scanner testen.
+- [ ] „Teilen → Zum Home-Bildschirm“ (erst nach Schritt 7).
 - **Test:** Echter Barcode-Scan im Supermarkt-Regal bzw. in der Küche.
 
 ## Schritt 9 – Datensicherung

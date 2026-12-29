@@ -67,6 +67,18 @@ function entryRow(entry) {
   return `<button class="ent" data-ent="${esc(entry.id)}"><span>${esc(entry.name)}<small>${esc(amount)}</small></span><span class="kc">${fmt(v.kcal)} kcal</span></button>`;
 }
 
+const RECENT_SHORT = 3; // so viele stehen da, bevor man auf „Mehr anzeigen“ tippt
+
+/** Liste „Zuletzt gegessen“. showAll zeigt alle statt nur der ersten. */
+export function renderRecent(recent, showAll) {
+  $('recent').hidden = !recent.length;
+  const visible = showAll ? recent : recent.slice(0, RECENT_SHORT);
+  $('recentList').innerHTML = visible.map((entry) => `<button class="ent" data-recent="${esc(entry.id)}" aria-label="${esc(entry.name)} eintragen">
+    <span>${esc(entry.name)}<small>${fmt(entry.g)} g · ${fmt(scaled(entry).kcal)} kcal</small></span><span class="plus" aria-hidden="true">+</span></button>`).join('');
+  $('recentMore').hidden = recent.length <= RECENT_SHORT;
+  $('recentMore').textContent = showAll ? 'Weniger anzeigen' : 'Mehr anzeigen';
+}
+
 /** Hinweis in der Vorschau, wenn Werte fehlen (sie zählen sonst unbemerkt als 0). */
 function missingHint(entry) {
   const missing = missingNutrients(entry);

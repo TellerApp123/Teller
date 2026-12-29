@@ -58,6 +58,9 @@ export const missingNutrients = (entry) =>
 export const macroLine = (v) =>
   `${fmt(v.kcal)} kcal · P ${fmt(v.protein)} g · K ${fmt(v.kh)} g · F ${fmt(v.fett)} g`;
 
+/** Kopie eines Eintrags für eine neue Mahlzeit. Das Original bleibt unabhängig davon. */
+export const copyEntry = (entry, meal) => ({ ...structuredClone(entry), id: makeId(), meal });
+
 /**
  * Neuen Eintrag im gespeicherten Format bauen.
  * per100: Nährwerte pro 100 g, mikro: [{ n: Name, v: Wert pro 100 g, u: Einheit }]
