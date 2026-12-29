@@ -3,7 +3,7 @@ import { $, num, fmt, dateKey, todayNoon } from './util.js';
 import { MEALS, copyEntry } from './nutrition.js';
 import { loadGoals, saveGoals, getDay, setDay, saveDay, recentEntries } from './store.js';
 import { renderDay, renderRecent, renderPreview, updatePreviewLine, setStatus, mealOptions } from './render.js';
-import { initSheets, openDetail, openGoals, openManual, openScanner } from './sheets.js';
+import { initSheets, openDetail, openGoals, openManual, openScanner, openSearch } from './sheets.js';
 import { fetchProduct } from './off.js';
 
 // ---------- Zustand ----------
@@ -69,8 +69,12 @@ function addToPreview(entry) {
 }
 
 $('mealSel').innerHTML = mealOptions(defaultMeal());
-$('manBtn').onclick = () => openManual(addToPreview);
-$('scanBtn').onclick = () => openScanner(fetchProduct, addToPreview);
+const startManual = () => openManual(addToPreview);
+const startScan = () => openScanner(fetchProduct, addToPreview);
+const startSearch = () => openSearch({ onFound: addToPreview, onScan: startScan, onManual: startManual });
+$('findBtn').onclick = startSearch;
+$('scanBtn').onclick = startScan;
+$('manBtn').onclick = startManual;
 
 // ✕ in der Vorschau
 $('prev').addEventListener('click', (e) => {
@@ -134,7 +138,7 @@ $('meals').addEventListener('click', (e) => {
 
   if (addButton) {
     $('mealSel').value = addButton.dataset.addmeal;
-    openManual(addToPreview);
+    startSearch(); // von dort geht es auch zu Scanner und manueller Eingabe
   } else if (entryButton) {
     const key = currentKey();
     const entry = getDay(key).find((x) => x.id === entryButton.dataset.ent);

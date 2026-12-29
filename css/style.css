@@ -69,10 +69,13 @@ tr.sub td:first-child{padding-left:18px;color:var(--mute)}
 .statusbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--leafbg);z-index:10}
 /* Elemente mit dem Attribut "hidden" immer ausblenden, auch wenn eine Klasse display:flex setzt */
 [hidden]{display:none!important}
-/* Eintragen: zwei große Knöpfe nebeneinander */
+/* Eintragen: oben die Suche in voller Breite, darunter zwei große Knöpfe */
 .addgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .bigbtn{min-height:92px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:16px}
 .bigbtn svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* sieht aus wie ein Suchfeld, öffnet aber das Such-Fenster */
+.findbtn{grid-column:1/-1;min-height:52px;border-radius:16px;display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);color:var(--mute);font-weight:500;text-align:left}
+.findbtn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .mealrow{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;font-weight:600;color:var(--mute)}
 .mealrow select{flex:1;color:var(--ink);font-weight:500}
 /* Vorschau: Hinweis auf unbekannte Nährwerte */
@@ -87,6 +90,13 @@ button:disabled{opacity:.55;cursor:default}
 /* Zielrahmen: der riesige Schatten dunkelt alles außerhalb ab */
 .cam .frame{position:absolute;top:50%;left:50%;width:min(80%,340px);aspect-ratio:8/5;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.4)}
 .cam.hit .frame{border-color:#5fbf86}
+/* Such-Fenster: füllt den Bildschirm, nur die Trefferliste scrollt */
+.sheet.find{height:100dvh;max-height:none;border-radius:0;display:flex;flex-direction:column;gap:10px;padding-top:calc(20px + env(safe-area-inset-top))}
+.find h2,.find .status,.find .acts,.find .src{margin:0}
+.fhead{display:flex;align-items:center;justify-content:space-between}
+.fhits{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.fhits .ent{padding:10px 0}.fhits .ent:first-child{border-top:0}
+.find .src a{color:inherit}
 /* Zuletzt gegessen */
 .recent{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
 .recent h3{font-size:16px;margin-bottom:6px}

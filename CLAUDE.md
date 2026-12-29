@@ -38,9 +38,12 @@ js/nutrition.js         Rechnen: Skalierung pro Menge, Summen
 js/render.js            Tagesübersicht + Mahlzeiten zeichnen
 js/sheets.js            Detailansicht, Ziele, manuelle Eingabe
 js/off.js               Open-Food-Facts-Abfrage und Umrechnung
+js/foods.js             Textsuche in den Durchschnittswerten (BLS)
 js/scanner.js           Kamera + Barcode-Erkennung
 js/sharpen.js           schärft unscharfe Kamerabilder für die Erkennung nach
 vendor/                 kopierte Fremd-Bibliotheken
+daten/                  Lebensmittel mit Durchschnittswerten (Auszug aus dem BLS)
+werkzeuge/              Hilfsskripte für den Mac, die App lädt sie nicht
 icons/                  App-Icons für das iPhone
 manifest.webmanifest    Name, Icon und Farben der App
 sw.js                   Service Worker: Kopien der App-Dateien für den Start ohne Internet
@@ -56,7 +59,7 @@ prototyp/index.html     der ursprüngliche Prototyp (nur zum Nachschauen, nicht 
   - Alle Nährwerte werden **pro 100 g** gespeichert; angezeigt wird `per100 × g / 100`.
   - Ein Wert `null` in `per100` heißt **unbekannt** (nicht 0). Beim Summieren zählt er als 0.
   - `mikro[].v` ist pro 100 g in der Einheit `u` (`mg` oder `µg`).
-  - `src`: `manual` | `off` (Open Food Facts) | alte Werte `ai`/`label` aus dem Prototyp weiter anzeigen können.
+  - `src`: `manual` | `off` (Open Food Facts) | `bls` (Durchschnittswerte) | alte Werte `ai`/`label` aus dem Prototyp weiter anzeigen können.
   - `meal`: `fruehstueck` | `mittag` | `abend` | `snack`.
 - Kurze Schlüsselnamen (`kh`, `gfs`, `bst`) nicht umbenennen – sonst gehen gespeicherte Daten verloren.
   Wenn das Format sich ändern muss: Migration in `store.js` schreiben.
@@ -76,6 +79,17 @@ prototyp/index.html     der ursprüngliche Prototyp (nur zum Nachschauen, nicht 
   Freiwilligen gepflegt und kann Fehler enthalten.
 - Nur den Barcode an Open Food Facts senden, keine anderen Daten. Nicht mehr als nötig abfragen
   (Limit ca. 100 Produktabfragen pro Minute).
+
+## Textsuche (BLS)
+
+- Quelle: Bundeslebensmittelschlüssel 4.0 des Max Rubner-Instituts, https://blsdb.de/download, Lizenz CC BY 4.0.
+  **Die Quellenangabe mit Lizenz im Such-Fenster muss bleiben.**
+- `daten/bls-4.0.json` nie von Hand ändern, sondern mit `werkzeuge/bls_umwandeln.py` erzeugen.
+  Die Reihenfolge der Nährwerte muss dort und in `js/foods.js` gleich sein.
+- Der Service Worker behält Dateien in `daten/` und `vendor/` dauerhaft. Geänderte Daten brauchen
+  darum einen neuen Dateinamen.
+- Gesucht wird nur auf dem Gerät. Heißt ein Alltagswort in der Datenbank anders (Nudeln → Teigwaren),
+  kommt es in `SYNONYMS` in `js/foods.js`.
 
 ## iPhone-Regeln
 

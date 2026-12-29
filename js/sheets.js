@@ -1,7 +1,8 @@
 // Die Fenster, die von unten hochfahren („Sheets“): Detailansicht, Ziele, manuelle Eingabe.
 // Sie speichern nichts selbst, sondern melden Änderungen über Callback-Funktionen an app.js.
 import { $, esc, num, fmt, fmtInput } from './util.js';
-import { DETAIL_ROWS, scaled, makeEntry, missingNutrients } from './nutrition.js';
+import { DETAIL_ROWS, scaled, makeEntry, macroLine, missingNutrients } from './nutrition.js';
+import { loadFoods, searchFoods, foodToEntry } from './foods.js';
 import { mealOptions } from './render.js';
 import { createScanner } from './scanner.js';
 
@@ -44,6 +45,7 @@ export function initSheets() {
 const SOURCE_LABELS = {
   manual: 'Manuell eingetragen',
   off: 'Open Food Facts',
+  bls: 'Durchschnittswerte, BLS 4.0 (Max Rubner-Institut)',
   label: 'Vom Etikett gelesen (Prototyp)',
   ai: 'Geschätzt von Claude (Prototyp)',
 };
@@ -137,6 +139,71 @@ export function openGoals(goals, onSave) {
     onSave(newGoals);
     closeSheet();
   };
+}
+
+// ---------- Lebensmittel suchen ----------
+
+const SEARCH_LIMIT = 40; // mehr Treffer liest niemand durch
+
+/**
+ * onFound(entry) – bekommt das ausgewählte Lebensmittel für die Vorschau
+ * onScan(), onManual() – falls man lieber scannt oder selbst eintippt
+ */
+export function openSearch({ onFound, onScan, onManual }) {
+  openSheet(`<div class="fhead"><h2>Lebensmittel suchen</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
+    <input id="fText" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Lebensmittel" placeholder="z. B. Haferflocken">
+    <p class="status" id="fStatus" role="status"></p>
+    <div class="fhits" id="fHits"></div>
+    <div class="acts"><button class="ghost" id="fScan">Barcode scannen</button><button class="ghost" id="fManual">Manuell</button></div>
+    <p class="src">Durchschnittswerte: Max Rubner-Institut, <a href="https://blsdb.de" target="_blank" rel="noopener">Bundeslebensmittelschlüssel 4.0</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, gekürzt und gerundet.</p>`, { className: 'find' });
+
+  const input = $('fText');
+  const list = $('fHits');
+  const status = $('fStatus');
+  let hits = [];
+  input.focus();
+
+  async function search() {
+    status.className = 'status';
+    let foods;
+    try {
+      foods = await loadFoods();
+    } catch {
+      if (!input.isConnected) return;
+      status.className = 'status err';
+      status.textContent = 'Die Lebensmittel-Liste konnte nicht geladen werden. Prüfe dein Internet und tippe dann weiter.';
+      return;
+    }
+    if (!input.isConnected) return; // Fenster inzwischen geschlossen
+
+    const query = input.value.trim(); // erst jetzt lesen: beim Laden wurde evtl. weitergetippt
+    hits = query.length < 2 ? [] : searchFoods(foods, query, SEARCH_LIMIT);
+    list.innerHTML = hits.map((food, i) => {
+      const entry = foodToEntry(food);
+      return `<button class="ent" data-hit="${i}"><span>${esc(food.name)}<small>${macroLine(scaled(entry))}</small></span></button>`;
+    }).join('');
+    list.scrollTop = 0;
+
+    if (query.length < 2) status.textContent = 'Tippe ein, was du gegessen hast.';
+    else if (!hits.length) status.textContent = 'Nichts gefunden. Versuch ein allgemeineres Wort. Markenprodukte findest du über den Barcode.';
+    else status.textContent = 'Werte pro 100 g. Die Menge stellst du gleich ein.';
+  }
+
+  input.addEventListener('input', search);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') input.blur(); // Tastatur einklappen
+  });
+  // Beim Scrollen die iPhone-Tastatur einklappen, sie verdeckt sonst die untere Hälfte der Liste.
+  list.addEventListener('touchmove', () => input.blur(), { passive: true });
+  list.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-hit]');
+    if (!button) return;
+    closeSheet();
+    onFound(foodToEntry(hits[button.dataset.hit]));
+  });
+  $('fScan').onclick = onScan;
+  $('fManual').onclick = onManual;
+  search(); // lädt die Liste schon, während man noch tippt
 }
 
 // ---------- Manuell eintragen ----------

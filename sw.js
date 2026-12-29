@@ -16,6 +16,7 @@ const APP_FILES = [
   'manifest.webmanifest',
   'css/style.css',
   'js/app.js',
+  'js/foods.js',
   'js/nutrition.js',
   'js/off.js',
   'js/render.js',
@@ -28,6 +29,7 @@ const APP_FILES = [
   LIBRARY + 'ponyfill.js',
   LIBRARY + 'zxing-exported.js',
   LIBRARY + 'zxing_reader.wasm',
+  'daten/bls-4.0.json',
 ];
 
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -53,9 +55,9 @@ self.addEventListener('fetch', (event) => {
   if (FONT_HOSTS.includes(url.hostname)) {
     event.respondWith(copyFirst(request, FONT_CACHE));
   } else if (url.href.startsWith(self.registration.scope)) {
-    // Die Bibliothek ändert sich nie (die Versionsnummer steht im Ordnernamen).
-    const isLibrary = url.pathname.includes('/vendor/');
-    event.respondWith(isLibrary ? copyFirst(request, CACHE) : internetFirst(event));
+    // Bibliothek und Lebensmittel-Daten ändern sich nie (die Versionsnummer steht im Namen).
+    const neverChanges = /\/(vendor|daten)\//.test(url.pathname);
+    event.respondWith(neverChanges ? copyFirst(request, CACHE) : internetFirst(event));
   }
   // Alles andere, z. B. Open Food Facts, geht unverändert ins Internet.
 });

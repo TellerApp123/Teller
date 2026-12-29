@@ -56,8 +56,15 @@ und wird abgehakt, bevor der nächste beginnt.
 (Vorgezogen vor Schritt 6 und 7, um den Scanner früh auf dem iPhone zu testen.)
 - [x] GitHub-Konto + Repository, GitHub Pages einschalten (kostenlos, mit HTTPS).
 - [x] Auf dem iPhone in Safari öffnen und den Scanner testen.
-- [ ] „Teilen → Zum Home-Bildschirm“ (erst nach Schritt 7).
+- [x] „Teilen → Zum Home-Bildschirm“ (erst nach Schritt 7).
 - **Test:** Echter Barcode-Scan im Supermarkt-Regal bzw. in der Küche.
+
+## Schritt 8b – Lebensmittel per Text suchen
+(Nachträglich gewünscht: Durchschnittswerte für Dinge ohne Barcode, z. B. Haferflocken.)
+- [x] Bundeslebensmittelschlüssel (BLS 4.0) verkleinern: `werkzeuge/bls_umwandeln.py` → `daten/bls-4.0.json`.
+- [x] `js/foods.js` und Such-Fenster: tippen → Treffer antippen → Menge in der Vorschau einstellen.
+- [x] Suche funktioniert auch ohne Internet.
+- **Test:** „Haferflocken“ suchen, 50 g eintragen.
 
 ## Schritt 9 – Datensicherung
 - [ ] Export aller Daten als JSON-Datei und Import zurück.
