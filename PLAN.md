@@ -53,6 +53,7 @@ und wird abgehakt, bevor der nächste beginnt.
 - **Test:** Lighthouse/Browser zeigt die App als installierbar.
 
 ## Schritt 8 – Online stellen und am iPhone testen
+(Vorgezogen vor Schritt 6 und 7, um den Scanner früh auf dem iPhone zu testen.)
 - [ ] GitHub-Konto + Repository, GitHub Pages einschalten (kostenlos, mit HTTPS).
 - [ ] Auf dem iPhone in Safari öffnen → „Teilen → Zum Home-Bildschirm“.
 - **Test:** Echter Barcode-Scan im Supermarkt-Regal bzw. in der Küche.

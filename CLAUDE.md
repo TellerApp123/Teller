@@ -96,6 +96,16 @@ prototyp/index.html     der ursprüngliche Prototyp (nur zum Nachschauen, nicht 
 - Hell- und Dunkelmodus erhalten (CSS-Variablen in `:root`).
 - Keine API-Schlüssel oder Passwörter in den Code.
 
+## Git und Veröffentlichung
+
+- Online-Kopie: `https://github.com/TellerApp123/Teller` (**öffentlich**), Branch `main`.
+  App-Adresse nach dem Einschalten von GitHub Pages: `https://tellerapp123.github.io/Teller/`.
+- Darum gehören keine privaten Daten ins Projekt oder in Commit-Nachrichten. Commits nur mit Spitzname
+  und anonymer GitHub-Adresse (ist in diesem Ordner eingestellt).
+- Nur **relative** Pfade verwenden (`js/app.js`, nicht `/js/app.js`), weil die App in einem Unterordner liegt.
+- Alles auf `main` geht live. Hochladen (push) nur, wenn der Besitzer es möchte.
+- `.nojekyll` sorgt dafür, dass GitHub die Dateien unverändert ausliefert.
+
 ## Starten und Testen
 
 - Lokal: im Projektordner `python3 -m http.server 8000`, dann `http://localhost:8000` öffnen.
